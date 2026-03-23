@@ -1,0 +1,154 @@
+{% extends "_layout.html" %}
+{# Imports required here (not only in _layout): HTMX fragments render team_panel in isolation. #}
+{% from "chirpui/layout.html" import container, stack, cluster, section_header %}
+{% from "chirpui/button.html" import btn %}
+{% from "chirpui/sortable_list.html" import sortable_list, sortable_item %}
+{% from "chirpui/empty.html" import empty_state %}
+{% from "chirpui/ascii_divider.html" import ascii_divider %}
+{% from "chirpui/gradient_text.html" import gradient_text %}
+{% from "chirpui/surface.html" import surface %}
+{% from "chirpui/badge.html" import badge %}
+{% from "chirpui/glow_card.html" import glow_card %}
+{% from "chirpui/callout.html" import callout %}
+
+{% block title %}Team{% end %}
+
+{% block page_body %}
+{% set spark_glyph = "spark" | icon %}
+{% call container(max_width="56rem") %}
+{% call stack(gap="lg") %}
+  {% if notice %}
+    {% if notice == "added" %}
+    {% call callout(variant="success") %}Added to your party.{% end %}
+    {% elif notice == "duplicate" %}
+    {% call callout(variant="warning") %}That Pokémon is already in your party.{% end %}
+    {% elif notice == "full" %}
+    {% call callout(variant="warning") %}Party is full. Remove someone before adding another.{% end %}
+    {% elif notice == "notfound" %}
+    {% call callout(variant="error") %}That Dex number is not in this Pokédex.{% end %}
+    {% elif notice == "invalid" %}
+    {% call callout(variant="error") %}Invalid Dex number.{% end %}
+    {% end %}
+  {% end %}
+
+  {{ gradient_text("Your Party", tag="h2", cls="demo-hero-title") }}
+
+  {{ ascii_divider(glyph=spark_glyph, variant="single") }}
+
+  <p class="chirpui-text-muted chirpui-font-sm">
+    <strong>{{ filled }}</strong> / 6 slots filled — add by number, or open a Pokémon and use <strong>Add to party</strong>.
+  </p>
+
+  {% block team_panel %}
+  <div id="team-panel" class="chirpui-fragment-island" hx-disinherit="hx-select hx-target hx-swap">
+
+  {% if error %}
+  {% call callout(variant="error") %}{{ error }}{% end %}
+  {% end %}
+
+  <div id="party-add" class="demo-team-add-card chirpui-surface chirpui-surface--elevated">
+    <h3 class="chirpui-font-sm" style="margin:0 0 0.5rem">Add Pokémon</h3>
+    <p class="chirpui-text-muted chirpui-font-sm" style="margin:0 0 0.75rem">
+      National Dex number fills the <em>first empty</em> slot.
+    </p>
+  <form method="post" action="/team/add" class="demo-team-add chirpui-form"
+        hx-post="/team/add" hx-target="#team-panel" hx-select="#team-panel" hx-swap="outerHTML">
+    {{ csrf_field() }}
+    <label class="chirpui-text-muted chirpui-font-sm" for="team-dex-input">National Dex #</label>
+    <div class="demo-team-add-row">
+      <input id="team-dex-input" type="number" name="pokemon_id" min="1" max="1025"
+             placeholder="e.g. 25" class="chirpui-field__input" required
+             value="{{ prefill }}" style="min-width:8rem;width:auto">
+      {{ btn("Add to party", variant="primary", type="submit") }}
+    </div>
+  </form>
+    <p class="chirpui-font-sm" style="margin:0.75rem 0 0">
+      <a href="/" class="chirpui-text-muted">Browse Pokédex</a>
+      <span class="chirpui-text-muted"> · </span>
+      <a href="/team" class="chirpui-text-muted">Refresh</a>
+    </p>
+  </div>
+
+  <div x-data="teamSortable"
+       @sort:start="draggingIdx = $event.detail.idx"
+       @sort:drop="drop($event.detail.idx)">
+
+  <form x-ref="reorderForm" method="post" action="/team/reorder"
+        hx-post="/team/reorder" hx-target="#team-panel" hx-select="#team-panel" hx-swap="outerHTML"
+        style="display:none">
+    <input type="hidden" name="from_idx" value="">
+    <input type="hidden" name="to_idx" value="">
+    {{ csrf_field() }}
+  </form>
+
+  <h3 class="chirpui-font-sm" style="margin:1rem 0 0.5rem">Roster</h3>
+  <div class="demo-team-grid">
+  {% call sortable_list(attrs='@dragend="dragEnd()"') %}
+    {% for slot in slots %}
+    {% call sortable_item(attrs='x-data="{ overCount: 0 }" draggable="true"
+        @dragstart="$dispatch(\'sort:start\', { idx: ' ~ loop.index0 ~ ' }); $el.classList.add(\'chirpui-sortable__item--dragging\')"
+        @dragover.prevent
+        @dragenter="overCount++; if (overCount === 1) $el.classList.add(\'chirpui-sortable__item--over\')"
+        @dragleave="overCount--; if (overCount === 0) $el.classList.remove(\'chirpui-sortable__item--over\')"
+        @drop.prevent="overCount = 0; $el.classList.remove(\'chirpui-sortable__item--over\'); $dispatch(\'sort:drop\', { idx: ' ~ loop.index0 ~ ' })"') %}
+      <span class="chirpui-sortable__handle" title="Drag to reorder">&#x2630;</span>
+      <div class="chirpui-sortable__content" style="flex:1;">
+        {% if slot.empty %}
+        {% set empty_icon = "add" | icon %}
+        {% call empty_state(icon=empty_icon, title="Slot " ~ loop.index) %}
+        <p class="chirpui-text-muted chirpui-font-sm">Empty — add above or from a Pokémon page.</p>
+        {% end %}
+        {% else %}
+        {% set slot_type = slot.pokemon.types.split(",")[0] %}
+        {% call glow_card() %}
+        <div class="demo-team-slot demo-team-slot-filled" style="--slot-type-color:{{ slot_type | type_color }}">
+          <img src="{{ slot.pokemon.id | sprite }}" alt="" width="48" height="48" loading="lazy">
+          <div>
+            <strong style="text-transform:capitalize">{{ slot.pokemon.name }}</strong>
+            <span class="chirpui-text-muted chirpui-font-sm"> #{{ slot.pokemon.id }}</span>
+            <div style="margin-top:0.2rem;display:flex;flex-wrap:wrap;gap:0.25rem">
+              {% for ty in slot.pokemon.types.split(",") %}
+              {{ badge(ty, color=ty, fill="subtle", cls="demo-team-type-badge") }}
+              {% endfor %}
+            </div>
+          </div>
+          <form method="post" action="/team/remove" style="margin-left:auto;"
+                hx-post="/team/remove" hx-target="#team-panel" hx-select="#team-panel" hx-swap="outerHTML">
+            {{ csrf_field() }}
+            <input type="hidden" name="slot" value="{{ loop.index0 }}">
+            {{ btn("Remove", variant="ghost", size="sm", type="submit") }}
+          </form>
+        </div>
+        {% end %}
+        {% end %}
+      </div>
+    {% end %}
+    {% endfor %}
+  {% end %}
+  </div>
+  </div>{# /x-data="teamSortable" #}
+  </div>
+  {% end %}
+{% end %}
+{% end %}
+
+<script>
+Alpine.safeData('teamSortable', () => ({
+  draggingIdx: null,
+
+  dragEnd() {
+    this.draggingIdx = null;
+    this.$el.querySelectorAll('.chirpui-sortable__item--dragging, .chirpui-sortable__item--over')
+      .forEach(el => el.classList.remove('chirpui-sortable__item--dragging', 'chirpui-sortable__item--over'));
+  },
+
+  drop(toIdx) {
+    const form = this.$refs.reorderForm;
+    if (!form) return;
+    form.elements['from_idx'].value = this.draggingIdx;
+    form.elements['to_idx'].value = toIdx;
+    htmx.trigger(form, 'submit');
+  }
+}));
+</script>
+{% end %}

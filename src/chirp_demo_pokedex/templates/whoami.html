@@ -1,0 +1,17 @@
+{% extends "_layout.html" %}
+
+{% block title %}whoami{% end %}
+
+{% block page_body %}
+{% call container(max_width="36rem") %}
+{% call border_beam(variant="accent") %}
+<pre class="chirpui-font-mono demo-whoami" aria-label="Easter egg" style="padding:1.5rem"> ╔════════════════════════════════════╗
+ ║  chirp-demo-pokedex · build info   ║
+ ╠════════════════════════════════════╣
+ ║  GIT_SHA: {{ git_sha }}
+ ║  tip: Konami not wired — yet       ║
+ ╚════════════════════════════════════╝
+</pre>
+{% end %}
+{% end %}
+{% end %}

@@ -1,0 +1,32 @@
+{% extends "_layout.html" %}
+
+{% block title %}Log in{% end %}
+
+{% block page_body %}
+{% call container(max_width="28rem") %}
+{% call stack(gap="md") %}
+  {{ gradient_text("Log in", tag="h1", cls="demo-auth-title") }}
+  {% if error %}
+  <p class="chirpui-text-muted">{{ error }}</p>
+  {% end %}
+  {% call border_beam() %}
+  <div class="chirpui-card">
+  <form method="post" action="/login" class="chirpui-form" hx-boost="false">
+    {{ csrf_field() }}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    {% call stack(gap="sm") %}
+    <label for="username" class="chirpui-text-muted chirpui-font-sm">Username</label>
+    <input type="text" id="username" name="username" required autocomplete="username" class="chirpui-field__input">
+    <label for="password" class="chirpui-text-muted chirpui-font-sm">Password</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password" class="chirpui-field__input">
+    <div style="margin-top:0.5rem">
+      {{ btn("Sign in", variant="primary", type="submit") }}
+    </div>
+    {% end %}
+  </form>
+  </div>
+  {% end %}
+  <p class="chirpui-text-muted chirpui-font-sm">No account? {{ btn("Register", variant="ghost", size="sm", href="/register") }}</p>
+{% end %}
+{% end %}
+{% end %}

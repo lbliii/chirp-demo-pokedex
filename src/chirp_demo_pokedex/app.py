@@ -15,6 +15,9 @@ from chirp import (
     Fragment,
     Redirect,
     Request,
+    ShellAction,
+    ShellActions,
+    ShellActionZone,
     SSEEvent,
     Template,
     get_user,
@@ -33,7 +36,9 @@ from chirp.middleware.csrf import CSRFConfig, CSRFMiddleware
 from chirp.middleware.protocol import Next
 from chirp.middleware.sessions import SessionConfig, SessionMiddleware, get_session
 from chirp.middleware.static import StaticFiles
+from chirp.pages.shell_actions import shell_actions_fragment
 from chirp.security.passwords import verify_password
+from chirp.templating.returns import OOB
 
 from chirp_demo_pokedex import chat as chat_mod
 from chirp_demo_pokedex import professor as prof_mod
@@ -49,10 +54,17 @@ from chirp_demo_pokedex.pokemon import (
     gender_donut,
     get_all_types,
     growth_rate_title,
+    index_path,
+    index_search_htmx_url,
+    matchup_tooltip_explanation,
+    matchup_type_slug,
+    normalize_type_filters,
+    pagination_url_pattern,
     parse_abilities,
     parse_evolution_chain,
     pokemon_to_dict,
     query_pokemon,
+    toggle_type_selection,
     type_effectiveness,
 )
 
@@ -61,8 +73,10 @@ TEMPLATES_DIR = PACKAGE_DIR / "templates"
 MIGRATIONS_DIR = PACKAGE_DIR / "migrations"
 STATIC_DIR = PACKAGE_DIR / "static"
 
+# Clears Pokémon detail shell controls on boosted navigation to non-detail routes.
+_CLEAR_SHELL_ACTIONS = ShellActions()
+
 TEAM_KEY = "team_party"
-SESSION_NICK = "pokechat_nick"
 PROFESSOR_PENDING = "professor_pending"
 
 QUIZ_ANSWER_ID = "quiz_answer_id"
@@ -145,6 +159,44 @@ def _is_toast_target(request: RequestType) -> bool:
     return request.headers.get("HX-Target", "") == "party-toast"
 
 
+def _party_type_shell_style(types_list: list[str]) -> str:
+    """CSS variables for dual-type gradient on the Add-to-party shell button."""
+    clean = [t.strip().lower() for t in types_list if t.strip()]
+    t1 = TYPE_COLORS.get(clean[0], "#6b7280") if clean else "#6b7280"
+    t2 = TYPE_COLORS.get(clean[1], t1) if len(clean) >= 2 else t1
+    return f"--demo-party-t1: {t1}; --demo-party-t2: {t2};"
+
+
+def _template_with_shell_oob(
+    request: RequestType,
+    *,
+    shell_actions: ShellActions,
+    template_name: str,
+    **context: object,
+) -> OOB | Template:
+    """Append shell-actions OOB on boosted fragment nav so #chirp-shell-actions stays in sync.
+
+    Pass empty ``ShellActions()`` (e.g. ``_CLEAR_SHELL_ACTIONS``) to clear detail-only controls.
+    """
+    page = Template(template_name, shell_actions=shell_actions, **context)
+    if not request.is_fragment or not request.is_boosted or request.is_history_restore:
+        return page
+    frag_meta = shell_actions_fragment(shell_actions)
+    if frag_meta is None:
+        return page
+    tmpl_name, block_name, target = frag_meta
+    return OOB(
+        page,
+        Fragment(
+            tmpl_name,
+            block_name,
+            target=target,
+            swap="innerHTML",
+            shell_actions=shell_actions,
+        ),
+    )
+
+
 def _party_toast(message: str, variant: str = "success") -> Response:
     """Return a small Alpine-driven toast snippet for htmx swap."""
     html = (
@@ -219,7 +271,6 @@ def create_app() -> App:
     config = AppConfig(
         template_dir=str(TEMPLATES_DIR),
         debug=_debug(),
-        alpine=True,
         worker_mode="async",
         view_transitions=True,
     )
@@ -288,6 +339,14 @@ def create_app() -> App:
     @app.template_filter("type_color")
     def type_color(type_name: str) -> str:
         return TYPE_COLORS.get(type_name.lower(), "#777")
+
+    @app.template_filter("matchup_type_slug")
+    def matchup_type_slug_filter(label: str) -> str:
+        return matchup_type_slug(label)
+
+    @app.template_filter("matchup_tooltip")
+    def matchup_tooltip_filter(label: str, kind: str = "weak") -> str:
+        return matchup_tooltip_explanation(label, kind)
 
     @app.template_filter("sprite")
     def sprite_url(pokemon_id: int, variant: str = "default") -> str:
@@ -415,23 +474,36 @@ def create_app() -> App:
         )
 
     @app.route("/")
-    async def index(request: Request) -> Template:
+    async def index(request: Request) -> OOB | Template:
         page = max(request.query.get_int("page", default=1) or 1, 1)
-        type_filter = (request.query.get("type") or "").strip().lower()
+        type_filters = normalize_type_filters(request.query.get_list("type"))
         search = (request.query.get("q") or "").strip().lower()
         results, total, total_pages = await query_pokemon(
             app.db,
             page=page,
             per_page=12,
-            type_filter=type_filter,
+            type_filters=type_filters,
             search=search,
         )
         all_types = await get_all_types(app.db)
-        return Template(
-            "index.html",
+        index_href_all = index_path(types=[], q=search)
+        tfset = set(type_filters)
+        type_href_map = {
+            t: index_path(types=toggle_type_selection(type_filters, t), q=search) for t in all_types
+        }
+        type_filter_active = {t: (t.strip().lower() in tfset) for t in all_types}
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="index.html",
             pokemon=results,
             all_types=all_types,
-            current_type=type_filter,
+            selected_types=type_filters,
+            type_href_map=type_href_map,
+            type_filter_active=type_filter_active,
+            index_href_all=index_href_all,
+            search_htmx_url=index_search_htmx_url(type_filters),
+            pagination_url_pattern=pagination_url_pattern(types=type_filters, q=search),
             search=search,
             page=page,
             total=total,
@@ -439,7 +511,7 @@ def create_app() -> App:
         )
 
     @app.route("/pokemon/{pokemon_id}")
-    async def pokemon_detail(pokemon_id: int, _request: Request) -> Template | tuple:
+    async def pokemon_detail(pokemon_id: int, _request: Request) -> OOB | Template | tuple:
         pokemon = await Query(Pokemon, "pokemon").where("id = ?", pokemon_id).fetch_one(app.db)
         if pokemon is None:
             return ({"error": "Pokemon not found", "status": 404}, 404)
@@ -482,11 +554,80 @@ def create_app() -> App:
         )
         flavor = flavor_display(pokemon.flavor_text)
         female_pct, gender_label = gender_donut(pokemon.gender_rate)
+        gr = pokemon.gender_rate
+        show_gender_donut = gr is not None and gr >= 0
+        genderless_flag = gr is not None and gr < 0
         catch_pct = capture_rate_percent(pokemon.capture_rate)
-        egg_list = [g.strip() for g in (pokemon.egg_groups or "").split(",") if g.strip()]
+        egg_labels = [
+            g.strip().replace("-", " ").title()
+            for g in (pokemon.egg_groups or "").split(",")
+            if g.strip()
+        ]
         hatch_steps = (pokemon.hatch_counter or 0) * 256
-        return Template(
-            "pokemon_detail.html",
+        height_label = format_height_dm(pokemon.height)
+        weight_label = format_weight_hg(pokemon.weight)
+        bexp = str(pokemon.base_experience) if pokemon.base_experience is not None else "—"
+        happy = str(pokemon.base_happiness) if pokemon.base_happiness is not None else "—"
+        biology_items = [
+            {"term": "Height", "detail": height_label},
+            {"term": "Weight", "detail": weight_label},
+            {
+                "term": "Habitat",
+                "detail": pokemon.habitat.replace("-", " ").title() if pokemon.habitat else "—",
+            },
+            {
+                "term": "Shape",
+                "detail": pokemon.shape.replace("-", " ").title() if pokemon.shape else "—",
+            },
+            {
+                "term": "Color",
+                "detail": pokemon.color.replace("-", " ").title() if pokemon.color else "—",
+            },
+            {"term": "Base Experience", "detail": bexp},
+        ]
+        evo_labels = [str(e["label"]) for e in evolution_display]
+        add_party_label = f"Add {pokemon.name} to party"
+        party_style = _party_type_shell_style(types_list)
+        shell_actions = ShellActions(
+            primary=ShellActionZone(
+                items=(
+                    ShellAction(
+                        id="pokemon-add-party",
+                        kind="form",
+                        label=add_party_label,
+                        variant="primary",
+                        form_action="/team/add",
+                        hidden_fields=(("pokemon_id", str(pokemon.id)),),
+                        hx_post="/team/add",
+                        hx_target="#party-toast",
+                        hx_swap="innerHTML",
+                        hx_disinherit="hx-select",
+                        submit_surface="pulsing" if pokemon.legendary else "shimmer",
+                        attrs=f'style="{party_style}"',
+                    ),
+                ),
+            ),
+            controls=ShellActionZone(
+                items=(
+                    ShellAction(
+                        id="pokemon-team-prefill",
+                        kind="link",
+                        label="Team builder",
+                        href=f"/team?prefill={pokemon.id}#party-add",
+                        variant="ghost",
+                        size="sm",
+                        attrs=(
+                            ' hx-boost="true" hx-target="#page-content" '
+                            'hx-swap="innerHTML" hx-select="#page-content"'
+                        ),
+                    ),
+                ),
+            ),
+        )
+        return _template_with_shell_oob(
+            _request,
+            shell_actions=shell_actions,
+            template_name="pokemon_detail.html",
             detail=pokemon,
             prev_id=prev_id,
             next_id=next_id,
@@ -497,23 +638,25 @@ def create_app() -> App:
             matchups=matchups,
             abilities=abilities,
             evolution_display=evolution_display,
+            evo_labels=evo_labels,
             evo_step=evo_step,
             flavor=flavor,
             female_pct=female_pct,
             gender_label=gender_label,
             catch_pct=catch_pct,
-            egg_list=egg_list,
+            egg_labels=egg_labels,
             hatch_steps=hatch_steps,
-            height_label=format_height_dm(pokemon.height),
-            weight_label=format_weight_hg(pokemon.weight),
+            height_label=height_label,
+            weight_label=weight_label,
             growth_label=growth_rate_title(pokemon.growth_rate),
-            habitat_label=pokemon.habitat.replace("-", " ").title() if pokemon.habitat else "—",
-            shape_label=pokemon.shape.replace("-", " ").title() if pokemon.shape else "—",
-            color_label=pokemon.color.replace("-", " ").title() if pokemon.color else "—",
+            biology_items=biology_items,
+            happy_label=happy,
+            show_gender_donut=show_gender_donut,
+            genderless_flag=genderless_flag,
         )
 
     @app.route("/team")
-    async def team_page(request: Request) -> Template:
+    async def team_page(request: Request) -> OOB | Template:
         await _hydrate_party_from_db_if_empty(app)
         slots: list[dict[str, object]] = []
         party = _get_party()
@@ -531,8 +674,10 @@ def create_app() -> App:
         if not prefill.isdigit():
             prefill = ""
         filled = sum(1 for s in slots if not s.get("empty"))
-        return Template(
-            "team.html",
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="team.html",
             slots=slots,
             notice=notice,
             prefill=prefill,
@@ -565,7 +710,8 @@ def create_app() -> App:
         party = _get_party()
         if pid in party:
             if toast:
-                return _party_toast(f"{exists.name.capitalize()} is already in your party.", variant="warning")
+                msg = f"{exists.name.capitalize()} is already in your party."
+                return _party_toast(msg, variant="warning")
             if not _is_htmx(request):
                 return hx_redirect("/team?notice=duplicate")
             return await _team_panel_fragment("That Pokémon is already in your party.")
@@ -617,55 +763,50 @@ def create_app() -> App:
             await _persist_party(app, party)
         return await _team_panel_fragment()
 
-    def _resolve_nick() -> tuple[str, bool, int | None]:
+    def _require_chat_user() -> tuple[str, int]:
+        """Return (nick, user_id) for the authenticated user, or raise Redirect."""
         u = get_user()
-        if u.is_authenticated:
-            return u.name, True, int(u.id)
-        try:
-            sess = get_session()
-            nick = str(sess.get(SESSION_NICK) or "trainer")
-        except LookupError:
-            nick = "trainer"
-        return nick, False, None
+        if not u.is_authenticated:
+            raise Redirect("/login?next=/pokechat")
+        return u.name, int(u.id)
 
     @app.route("/pokechat")
-    async def pokechat_page(_request: Request) -> Template:
-        nick, chat_authenticated, _uid = _resolve_nick()
+    async def pokechat_page(request: Request) -> OOB | Template | Redirect:
+        u = get_user()
+        if not u.is_authenticated:
+            return Redirect("/login?next=/pokechat")
+        nick = u.name
         rows = await chat_mod.recent_messages(app.db, limit=100)
         rows = list(reversed(rows))
         users = chat_mod.online_users()
-        return Template(
-            "chat.html",
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="chat.html",
             messages=rows,
             nick=nick,
             nick_color=chat_mod.nick_color,
-            chat_authenticated=chat_authenticated,
             online_users=users,
             online_count=chat_mod.online_count(),
         )
 
     @app.route("/pokechat/message", methods=["POST"])
-    async def pokechat_post(request: Request) -> Fragment:
+    async def pokechat_post(request: Request) -> Fragment | Redirect:
+        u = get_user()
+        if not u.is_authenticated:
+            return Redirect("/login?next=/pokechat")
+        nick = u.name
+        uid = int(u.id)
         form = await request.form()
-        nick, chat_authenticated, uid = _resolve_nick()
-        if not chat_authenticated:
-            nick = chat_mod.sanitize_nick(str(form.get("nick") or nick))
-            try:
-                sess = get_session()
-                sess[SESSION_NICK] = nick
-            except LookupError:
-                pass
         raw_body = chat_mod.sanitize_body(str(form.get("message") or ""))
         if not raw_body:
-            return Fragment(
-                "chat.html",
-                "composer_only",
-                nick=nick,
-                chat_authenticated=chat_authenticated,
-            )
+            return Fragment("chat.html", "composer_only", nick=nick)
         parsed = chat_mod.parse_slash_command(raw_body)
         row_id = await chat_mod.insert_message(
-            app.db, nick, parsed.body, user_id=uid,
+            app.db,
+            nick,
+            parsed.body,
+            user_id=uid,
         )
         msg = await chat_mod.fetch_message(app.db, row_id)
         if msg:
@@ -673,19 +814,14 @@ def create_app() -> App:
                 await chat_mod.publish_emote(msg)
             else:
                 await chat_mod.publish_message(msg)
-        return Fragment(
-            "chat.html",
-            "composer_only",
-            nick=nick,
-            chat_authenticated=chat_authenticated,
-        )
+        return Fragment("chat.html", "composer_only", nick=nick)
 
     @app.route("/pokechat/stream", referenced=True)
-    def pokechat_stream(request: Request) -> EventStream:
-        nick, _auth, _uid = _resolve_nick()
-        query_nick = (request.query.get("nick") or "").strip()
-        if query_nick:
-            nick = chat_mod.sanitize_nick(query_nick)
+    def pokechat_stream(_request: Request) -> EventStream | Redirect:
+        u = get_user()
+        if not u.is_authenticated:
+            return Redirect("/login?next=/pokechat")
+        nick = u.name
 
         async def generate() -> object:
             q = await chat_mod.subscribe(nick)
@@ -749,16 +885,27 @@ def create_app() -> App:
         sess.setdefault(QUIZ_ROUND, 1)
 
     @app.route("/quiz")
-    async def quiz_page(_request: Request) -> Template:
+    async def quiz_page(request: Request) -> OOB | Template:
         sess = get_session()
         await _quiz_ensure_round()
         ctx = await _quiz_context(sess)
-        return Template("quiz.html", **ctx)
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="quiz.html",
+            **ctx,
+        )
 
     @app.route("/quiz/leaderboard")
-    async def quiz_leaderboard_page(_request: Request) -> Template:
+    async def quiz_leaderboard_page(request: Request) -> OOB | Template:
         rows = await quiz_mod.leaderboard(app.db, limit=10)
-        return Template("quiz.html", leaderboard_only=True, leaderboard_rows=rows)
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="quiz.html",
+            leaderboard_only=True,
+            leaderboard_rows=rows,
+        )
 
     @app.route("/quiz/answer", methods=["POST"])
     async def quiz_answer(_request: Request) -> Fragment:
@@ -812,14 +959,16 @@ def create_app() -> App:
         return Fragment("quiz.html", "hx_next", **ctx)
 
     @app.route("/professor")
-    async def professor_page(_request: Request) -> Template:
+    async def professor_page(request: Request) -> OOB | Template:
         u = get_user()
         history: list[prof_mod.ProfessorTurn] = []
         if u.is_authenticated:
             history = await prof_mod.recent_professor_turns(app.db, int(u.id), limit=8)
         if not prof_mod.PROFESSOR_ENABLED:
-            return Template(
-                "professor.html",
+            return _template_with_shell_oob(
+                request,
+                shell_actions=_CLEAR_SHELL_ACTIONS,
+                template_name="professor.html",
                 disabled=True,
                 ollama_ok=False,
                 model=prof_mod.DEFAULT_MODEL,
@@ -829,8 +978,10 @@ def create_app() -> App:
                 history=history,
             )
         ok = await prof_mod.ollama_health(_ollama())
-        return Template(
-            "professor.html",
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="professor.html",
             disabled=False,
             ollama_ok=ok,
             model=prof_mod.DEFAULT_MODEL,
@@ -916,41 +1067,66 @@ def create_app() -> App:
         return EventStream(generate())
 
     @app.route("/register")
-    async def register_get(_request: Request) -> Template:
-        return Template("register.html", error="", username="", display_name="")
+    async def register_get(request: Request) -> OOB | Template:
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="register.html",
+            error="",
+            username="",
+            display_name="",
+        )
 
     @app.route("/register", methods=["POST"])
-    async def register_post(request: Request) -> Template | Redirect:
+    async def register_post(request: Request) -> OOB | Template | Redirect:
         form = await request.form()
         username = (form.get("username") or "").strip()
         password = form.get("password") or ""
         password2 = form.get("password_confirm") or ""
         display_name = (form.get("display_name") or "").strip()
         if account.validate_username(username) is None:
-            return Template(
-                "register.html",
+            return _template_with_shell_oob(
+                request,
+                shell_actions=_CLEAR_SHELL_ACTIONS,
+                template_name="register.html",
                 error="Username must be 3-32 letters, digits, or underscores.",
                 username=username,
                 display_name=display_name,
             )
         if account.validate_password(password) is None:
-            return Template(
-                "register.html",
+            return _template_with_shell_oob(
+                request,
+                shell_actions=_CLEAR_SHELL_ACTIONS,
+                template_name="register.html",
                 error="Password must be 8-128 characters.",
                 username=username,
                 display_name=display_name,
             )
         if password != password2:
-            return Template(
-                "register.html",
+            return _template_with_shell_oob(
+                request,
+                shell_actions=_CLEAR_SHELL_ACTIONS,
+                template_name="register.html",
                 error="Passwords do not match.",
                 username=username,
                 display_name=display_name,
             )
         if await account.fetch_user_by_username(app.db, username) is not None:
-            return Template(
-                "register.html",
+            return _template_with_shell_oob(
+                request,
+                shell_actions=_CLEAR_SHELL_ACTIONS,
+                template_name="register.html",
                 error="That username is already taken.",
+                username=username,
+                display_name=display_name,
+            )
+        chosen_display = account.validate_display_name(display_name or username)
+        if await account.display_name_taken(app.db, chosen_display):
+            return _template_with_shell_oob(
+                request,
+                shell_actions=_CLEAR_SHELL_ACTIONS,
+                template_name="register.html",
+                error="That display name is already taken.",
                 username=username,
                 display_name=display_name,
             )
@@ -963,21 +1139,27 @@ def create_app() -> App:
             app.db,
             username=username,
             password=password,
-            display_name=account.validate_display_name(display_name or username),
+            display_name=chosen_display,
         )
         login(user)
         await _merge_roster_on_auth(app, user, guest_party)
         return Redirect("/")
 
     @app.route("/login")
-    async def login_get(request: Request) -> Template:
+    async def login_get(request: Request) -> OOB | Template:
         next_url = (request.query.get("next") or "/").strip()
         if not is_safe_url(next_url):
             next_url = "/"
-        return Template("login.html", error="", next_url=next_url)
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="login.html",
+            error="",
+            next_url=next_url,
+        )
 
     @app.route("/login", methods=["POST"])
-    async def login_post(request: Request) -> Template | Redirect:
+    async def login_post(request: Request) -> OOB | Template | Redirect:
         form = await request.form()
         username = (form.get("username") or "").strip()
         password = form.get("password") or ""
@@ -985,8 +1167,10 @@ def create_app() -> App:
         row = await account.fetch_user_by_username(app.db, username)
         if row is None or not verify_password(password, row.password_hash):
             nu = next_raw if is_safe_url(next_raw) else "/"
-            return Template(
-                "login.html",
+            return _template_with_shell_oob(
+                request,
+                shell_actions=_CLEAR_SHELL_ACTIONS,
+                template_name="login.html",
                 error="Invalid username or password.",
                 next_url=nu,
             )
@@ -1007,9 +1191,14 @@ def create_app() -> App:
         return Redirect("/")
 
     @app.route("/whoami", referenced=True)
-    async def whoami(_request: Request) -> Template:
+    async def whoami(request: Request) -> OOB | Template:
         sha = os.environ.get("GIT_SHA", "local")
-        return Template("whoami.html", git_sha=sha)
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="whoami.html",
+            git_sha=sha,
+        )
 
     @app.route("/api/health", referenced=True)
     def health() -> dict:
@@ -1019,13 +1208,13 @@ def create_app() -> App:
     async def api_list_pokemon(request: Request) -> dict:
         page = max(request.query.get_int("page", default=1) or 1, 1)
         per_page = min(max(request.query.get_int("per_page", default=20) or 20, 1), 100)
-        type_filter = (request.query.get("type") or "").strip().lower()
+        type_filters = normalize_type_filters(request.query.get_list("type"))
         search = (request.query.get("q") or "").strip().lower()
         results, total, total_pages = await query_pokemon(
             app.db,
             page=page,
             per_page=per_page,
-            type_filter=type_filter,
+            type_filters=type_filters,
             search=search,
         )
         return {

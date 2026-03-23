@@ -22,6 +22,13 @@ class TestIndex:
             assert r.status == 200
             assert "fire" in r.text.lower()
 
+    async def test_type_filter_multi_or(self, app) -> None:
+        """Multiple ``type`` params — OR match (fire or water)."""
+        async with TestClient(app) as client:
+            r = await client.get("/?type=fire&type=water")
+            assert r.status == 200
+            assert "type=fire" in r.text and "type=water" in r.text
+
     async def test_type_filter_empty(self, app) -> None:
         async with TestClient(app) as client:
             r = await client.get("/?type=nonexistenttype")
@@ -82,3 +89,36 @@ class TestPokemonDetail:
             assert r.status == 200
             assert 'hx-post="/team/add"' in r.text
             assert 'hx-target="#party-toast"' in r.text
+
+    async def test_type_matchups_use_ascii_leds_and_explanatory_tooltips(self, app) -> None:
+        async with TestClient(app) as client:
+            r = await client.get("/pokemon/1")
+            assert r.status == 200
+            assert "demo-type-matchup-led" in r.text
+            assert "demo-type-matchup-led__cell" in r.text
+            assert "chirpui-tooltip" in r.text
+            assert "Super-effective" in r.text
+            assert "Fire-type" in r.text
+
+
+class TestMatchupTypeSlug:
+    def test_plain_and_multiplier_suffix(self) -> None:
+        from chirp_demo_pokedex.pokemon import matchup_type_slug
+
+        assert matchup_type_slug("Grass (0.25x)") == "grass"
+        assert matchup_type_slug("Fire (4x)") == "fire"
+        assert matchup_type_slug("Water") == "water"
+        assert matchup_type_slug("—") == ""
+        assert matchup_type_slug("") == ""
+
+
+class TestMatchupTooltipExplanation:
+    def test_weak_resist_immune(self) -> None:
+        from chirp_demo_pokedex.pokemon import matchup_tooltip_explanation
+
+        assert "2x" in matchup_tooltip_explanation("Fire", "weak")
+        assert "Super-effective" in matchup_tooltip_explanation("Fire", "weak")
+        assert "4x" in matchup_tooltip_explanation("Fire (4x)", "weak")
+        assert "1/2x" in matchup_tooltip_explanation("Water", "resist")
+        assert "1/4x" in matchup_tooltip_explanation("Grass (0.25x)", "resist")
+        assert "Immune" in matchup_tooltip_explanation("Ground", "immune")

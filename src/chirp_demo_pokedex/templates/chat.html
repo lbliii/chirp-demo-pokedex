@@ -1,0 +1,244 @@
+{% extends "_layout.html" %}
+{% from "chirpui/chat_layout.html" import chat_layout %}
+
+{% block title %}Pokechat{% end %}
+
+{% block main_shell_class %} chirpui-app-shell__main--fill{% end %}
+
+{% block content %}
+<div class="pokechat-page chirpui-page-fill"
+     x-data="pokechat"
+     @chirp:sse:connected.window="connected = true"
+     @chirp:sse:disconnected.window="connected = false">
+
+{% call chat_layout(show_activity=true, cls="pokechat-layout", fill=true) %}
+
+{# ── Messages slot ─────────────────────────────────────────────────── #}
+{% slot messages %}
+  <div class="pokechat-header">
+    <div class="pokechat-header__left">
+      {{ gradient_text("#lobby", tag="h2", cls="pokechat-room-name") }}
+      <span x-show="connected">{{ live_badge(viewers=online_count) }}</span>
+      <span class="pokechat-disconnected chirpui-font-sm" x-show="!connected" x-cloak>
+        {{ status_indicator("Reconnecting", variant="danger", pulse=true) }}
+      </span>
+    </div>
+    <div class="pokechat-header__right">
+      <button type="button"
+              class="chirpui-btn chirpui-btn--ghost chirpui-btn--sm pokechat-sound-btn"
+              @click="toggleSound()"
+              :title="soundEnabled ? 'Mute notifications' : 'Enable notifications'">
+        <span x-text="soundEnabled ? '🔔' : '🔕'" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+
+  <pre class="pokechat-motd chirpui-font-mono" aria-hidden="true">┌──────────────────────────────────────────────────┐
+│  POKÉCHAT — Kanto relay · type /help for commands │
+│  Educational demo · not affiliated with Pokémon   │
+└──────────────────────────────────────────────────┘</pre>
+
+  <div class="chirpui-chat-layout__messages-body"
+       hx-ext="sse"
+       sse-connect="/pokechat/stream"
+       hx-disinherit="hx-target hx-swap">
+
+    <div id="pokechat-transcript"
+         class="pokechat-transcript"
+         role="log"
+         aria-live="polite"
+         aria-relevant="additions"
+         sse-swap="message"
+         hx-swap="beforeend"
+         hx-target="this"
+         x-ref="transcript"
+         @scroll="trackScroll()">
+      {% for m in messages %}
+      <div class="pokechat-line" data-msg-id="{{ m.id }}">
+        <span class="pokechat-ts">[{{ m.created_at | chat_time }}]</span>
+        <span class="pokechat-nick" style="color:{{ nick_color(m.nick) }}">&lt;{{ m.nick }}&gt;</span>
+        <span class="pokechat-body">{{ m.body }}</span>
+      </div>
+      {% end %}
+    </div>
+
+    {# System events (join/leave) — also target the transcript #}
+    <div sse-swap="system"
+         hx-target="#pokechat-transcript"
+         hx-swap="beforeend"
+         class="pokechat-sse-sink"></div>
+
+    {# Presence updates — replace user list in activity sidebar #}
+    <div sse-swap="presence"
+         hx-target="#pokechat-presence"
+         hx-swap="innerHTML"
+         class="pokechat-sse-sink"></div>
+  </div>
+
+  <button type="button"
+          class="pokechat-scroll-anchor chirpui-btn chirpui-btn--sm chirpui-btn--secondary"
+          x-show="!atBottom"
+          x-transition
+          x-cloak
+          @click="scrollToBottom()">
+    ↓ New messages
+  </button>
+
+  <template x-ref="helpTpl">
+    <div class="pokechat-line pokechat-line--system">
+      <span class="pokechat-system">
+        /me &lt;action&gt; — emote ·
+        /shrug — ¯\_(ツ)_/¯ ·
+        /tableflip — (╯°□°)╯︵ ┻━┻ ·
+        /unflip — ┬─┬ノ( º _ ºノ) ·
+        /lenny — ( ͡° ͜ʖ ͡°) ·
+        /help — this message
+      </span>
+    </div>
+  </template>
+{% end %}
+
+{# ── Input slot ────────────────────────────────────────────────────── #}
+{% slot input %}
+  <form method="post"
+        action="/pokechat/message"
+        class="pokechat-composer"
+        hx-post="/pokechat/message"
+        hx-target="#pokechat-composer-wrap"
+        hx-swap="innerHTML transition:false"
+        hx-select="unset"
+        hx-disinherit="hx-select"
+        @submit="onSubmit($event)">
+    {{ csrf_field() }}
+    <div id="pokechat-composer-wrap"
+         class="pokechat-composer-inner chirpui-fragment-island"
+         hx-disinherit="hx-select hx-target hx-swap">
+    {% block composer_only %}
+      <span class="pokechat-composer__nick chirpui-font-mono chirpui-font-sm"
+            style="color:{{ nick_color(nick) }}">&lt;{{ nick }}&gt;</span>
+      <input type="text"
+             name="message"
+             placeholder="Say something… (/help for commands)"
+             class="pokechat-composer__message chirpui-field__input"
+             maxlength="2000"
+             required
+             autocomplete="off"
+             x-ref="msgInput">
+      {{ btn("Send", variant="primary", type="submit", size="sm") }}
+    {% end %}
+    </div>
+  </form>
+{% end %}
+
+{# ── Activity slot (user list sidebar) ────────────────────────────── #}
+{% slot activity %}
+  <div class="pokechat-activity">
+    <div class="pokechat-activity__header">
+      <span class="pokechat-activity__title chirpui-font-sm">Online</span>
+      {{ badge(online_count | string, variant="info") }}
+    </div>
+    <div id="pokechat-presence" class="pokechat-userlist">
+      {% for u in online_users %}
+      <div class="pokechat-userlist__user">
+        <span class="pokechat-userlist__dot" style="background:{{ u.color }}"></span>
+        <span class="pokechat-userlist__nick" style="color:{{ u.color }}">{{ u.nick }}</span>
+      </div>
+      {% end %}
+      {% if not online_users %}
+      <p class="chirpui-text-muted chirpui-font-sm">No one here yet</p>
+      {% end %}
+    </div>
+    <div class="pokechat-activity__info">
+      <div class="pokechat-activity__room-label chirpui-text-muted chirpui-font-xs">Kanto Relay</div>
+      <div class="pokechat-activity__room-desc chirpui-text-muted chirpui-font-xs">
+        /me · /shrug · /tableflip · /lenny
+      </div>
+    </div>
+  </div>
+{% end %}
+
+{% end %}{# /chat_layout #}
+</div>
+
+<script>
+Alpine.safeData('pokechat', () => ({
+  atBottom: true,
+  soundEnabled: localStorage.getItem('pokechat-sound') === 'on',
+  connected: true,
+  _audioCtx: null,
+  _userGesture: false,
+
+  init() {
+    this.$nextTick(() => {
+      const tx = this.$refs.transcript;
+      if (!tx) return;
+      tx.scrollTop = tx.scrollHeight;
+      const obs = new MutationObserver(() => {
+        if (this.atBottom) {
+          this.$nextTick(() => { tx.scrollTop = tx.scrollHeight; });
+        }
+        this.playNotif();
+      });
+      obs.observe(tx, { childList: true });
+    });
+  },
+
+  trackScroll() {
+    const el = this.$refs.transcript;
+    if (!el) return;
+    this.atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+  },
+
+  scrollToBottom() {
+    const el = this.$refs.transcript;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    this.atBottom = true;
+  },
+
+  toggleSound() {
+    this._userGesture = true;
+    this.soundEnabled = !this.soundEnabled;
+    localStorage.setItem('pokechat-sound', this.soundEnabled ? 'on' : 'off');
+    if (this.soundEnabled) this.playNotif();
+  },
+
+  playNotif() {
+    if (!this.soundEnabled || !this._userGesture) return;
+    try {
+      if (!this._audioCtx) {
+        this._audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const ctx = this._audioCtx;
+      if (ctx.state === 'suspended') { ctx.resume(); }
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      gain.gain.value = 0.06;
+      osc.start();
+      osc.stop(ctx.currentTime + 0.05);
+    } catch (_) { /* audio not available */ }
+  },
+
+  onSubmit(ev) {
+    this._userGesture = true;
+    const input = this.$refs.msgInput;
+    if (!input) return;
+    const val = input.value.trim();
+    if (val === '/help') {
+      ev.preventDefault();
+      const tx = this.$refs.transcript;
+      if (tx) {
+        tx.appendChild(this.$refs.helpTpl.content.cloneNode(true));
+        tx.scrollTop = tx.scrollHeight;
+      }
+      input.value = '';
+      return;
+    }
+    this.$nextTick(() => { input.value = ''; input.focus(); });
+  }
+}));
+</script>
+{% end %}

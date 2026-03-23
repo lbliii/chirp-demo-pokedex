@@ -176,11 +176,9 @@
 {% end %}
 
 <script>
-document.addEventListener('alpine:init', () => {
-  Alpine.data('quizRound', () => ({
-    busy: false,
-  }));
-});
+Alpine.safeData('quizRound', () => ({
+  busy: false,
+}));
 </script>
 {% end %}
 {% end %}

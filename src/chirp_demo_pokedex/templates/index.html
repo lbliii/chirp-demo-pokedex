@@ -1,0 +1,102 @@
+{% extends "_layout.html" %}
+{% from "chirpui/forms.html" import search_field %}
+{% from "chirpui/pagination.html" import pagination %}
+{% from "chirpui/filter_chips.html" import filter_chip %}
+{% from "chirpui/badge.html" import badge %}
+{% from "chirpui/button.html" import btn %}
+{% from "chirpui/layout.html" import cluster, stack %}
+{% from "chirpui/surface.html" import surface %}
+
+{% block title %}Pokédex{% end %}
+
+{% block page_body %}
+{% call container(max_width="72rem") %}
+{% call stack(gap="lg") %}
+
+  {# ── Hero header with gradient text + animated counter ────────── #}
+  {% call cluster(gap="md") %}
+    {{ gradient_text("Pokédex", animated=true, tag="h1", cls="demo-hero-title") }}
+    {{ animated_counter(total, suffix=" species", variant="mono", cls="chirpui-font-sm chirpui-text-muted") }}
+  {% end %}
+
+  {# ── Search bar — live search-as-you-type ────────────────────── #}
+  {{ search_field("q", value=search, placeholder="Search Pokémon…",
+      search_url=search_htmx_url, search_target="#main",
+      search_hx_select="#page-content",
+      search_trigger="input changed delay:300ms, search",
+      attrs_map={"autocomplete": "off"},
+      search_attrs_map={"hx-push-url": "true"}) }}
+
+  {# ── Type filter chips — multi-select (OR); click toggles type in URL ── #}
+  <div role="group" class="chirpui-filter-group" aria-label="Type filter (multi-select)">
+    {{ filter_chip("All", value="", href=index_href_all,
+        active=not selected_types, hx_push_url=true) }}
+    {% for t in all_types %}
+    {{ filter_chip(t, value=t, color=t, href=type_href_map[t],
+        active=type_filter_active[t], hx_push_url=true) }}
+    {% endfor %}
+  </div>
+
+  {# ── Pokemon card grid (custom layout vs resource_card: type gradient, sprite, stat row, + split link/form) ── #}
+  {% if pokemon %}
+  {% call grid(cols=3, gap="md") %}
+    {% for p in pokemon %}
+    {% set primary_type = p.types.split(",")[0] %}
+    {% set card_style = "--demo-type-tint: " ~ (primary_type | type_color) ~ "; background: linear-gradient(135deg, color-mix(in srgb, var(--demo-type-tint) 18%, transparent), var(--chirpui-surface) 60%)" %}
+    <div class="demo-card-wrap">
+      <a href="/pokemon/{{ p.id }}" class="demo-card-link">
+        {% call surface(variant="default", full_width=true, padding=false,
+            cls="demo-pokemon-card chirpui-stack chirpui-stack--sm", style=card_style) %}
+          <span class="demo-pokemon-card__ghost-id">#{{ p.id }}</span>
+          <img src="{{ p.id | sprite }}"
+               alt="{{ p.name }}"
+               width="96" height="96"
+               loading="lazy"
+               class="demo-pokemon-card__sprite">
+          {% call stack(gap="xs", cls="demo-pokemon-card__body") %}
+            <div class="demo-pokemon-card__name">
+              {{ p.name }}
+              {% if p.legendary %}<span class="demo-legendary-badge">Legendary</span>{% end %}
+            </div>
+            {% call cluster(gap="xs") %}
+              {% for ty in p.types.split(",") %}
+              {{ badge(ty, color=ty, fill="subtle", cls="demo-type-badge-wrap") }}
+              {% endfor %}
+            {% end %}
+            {% call cluster(gap="sm", cls="demo-pokemon-card__stats") %}
+              {% for label, val in [("HP", p.hp), ("ATK", p.attack), ("DEF", p.defense), ("SPD", p.speed)] %}
+              <div class="demo-pokemon-card__stat">
+                <span class="demo-pokemon-card__stat-label chirpui-text-muted">{{ label }}</span>
+                <span class="demo-pokemon-card__stat-val">{{ val }}</span>
+              </div>
+              {% endfor %}
+            {% end %}
+          {% end %}
+        {% end %}
+      </a>
+      <form method="post" action="/team/add" class="demo-card-party-form"
+            hx-post="/team/add" hx-target="#party-toast" hx-swap="innerHTML"
+            hx-disinherit="hx-select">
+        {{ csrf_field() }}
+        <input type="hidden" name="pokemon_id" value="{{ p.id }}">
+        {{ btn("+", variant="ghost", size="sm", type="submit", aria_label="Add to party", cls="demo-card-party-btn") }}
+      </form>
+    </div>
+    {% endfor %}
+  {% end %}
+  {% else %}
+  {% call empty_state(title="No Pokémon found") %}
+    <p class="chirpui-text-muted chirpui-font-sm">
+      Try a different search{% if selected_types %} or type filter{% end %}.
+    </p>
+  {% end %}
+  {% end %}
+
+  {# ── Pagination ──────────────────────────────────────────────── #}
+  {{ pagination(current=page, total=total_pages,
+                url_pattern=pagination_url_pattern,
+                hx_push_url=true) }}
+
+{% end %}
+{% end %}
+{% end %}

@@ -1,0 +1,275 @@
+/* chirp-demo-pokedex — Pokédex-inspired ChirpUI token theme
+ * Handheld-style red accent, charcoal bezel, warm yellow secondary.
+ * Token-only overrides; load after chirpui.css.
+ */
+
+/* --------------------------------------------------------------------------
+   Shared dark palette (device / screen)
+   -------------------------------------------------------------------------- */
+:root {
+    color-scheme: dark;
+
+    /* Typography — override ChirpUI system stack with Inter */
+    --chirpui-ui-font-family: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --chirpui-prose-font-family: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    /* Surfaces & backgrounds */
+    --chirpui-bg: #0e1420;
+    --chirpui-bg-subtle: #131a2a;
+    --chirpui-surface: #1a2332;
+    --chirpui-surface-alt: #1e293b;
+    --chirpui-surface-elevated: #243044;
+    --chirpui-surface-sunken: #080c12;
+    --chirpui-border: #3d4f66;
+    --chirpui-border-subtle: #2d3a4d;
+
+    /* Typography */
+    --chirpui-text: #f1f5f9;
+    --chirpui-text-muted: #94a3b8;
+
+    /* Accent palette — Pokédex red + warm yellow */
+    --chirpui-accent: #e53935;
+    --chirpui-accent-hover: #c62828;
+    --chirpui-accent-fg: #ef5350;
+    --chirpui-accent-secondary: #ffca28;
+    --chirpui-primary: #ef5350;
+    --chirpui-success: #66bb6a;
+    --chirpui-warning: #ffca28;
+    --chirpui-error: #ef5350;
+    --chirpui-muted: #78909c;
+    --chirpui-focus-ring: rgba(229, 57, 53, 0.35);
+
+    /* Cards */
+    --chirpui-card-header-color: var(--chirpui-text);
+    --chirpui-card-hover-border: var(--chirpui-accent);
+    --chirpui-card-body-link-color: var(--chirpui-text);
+    --chirpui-card-body-link-hover-color: var(--chirpui-accent);
+
+    /* Alerts */
+    --chirpui-alert-info-bg: rgba(229, 57, 53, 0.15);
+    --chirpui-alert-info-border: #b71c1c;
+    --chirpui-alert-info-color: #ffcdd2;
+    --chirpui-alert-success-bg: rgba(34, 197, 94, 0.15);
+    --chirpui-alert-success-border: #22c55e;
+    --chirpui-alert-success-color: #86efac;
+    --chirpui-alert-warning-bg: rgba(251, 191, 36, 0.15);
+    --chirpui-alert-warning-border: #f59e0b;
+    --chirpui-alert-warning-color: #fcd34d;
+    --chirpui-alert-error-bg: rgba(239, 68, 68, 0.15);
+    --chirpui-alert-error-border: #ef4444;
+    --chirpui-alert-error-color: #fca5a5;
+    --chirpui-alert-secondary-bg: rgba(255, 202, 40, 0.12);
+    --chirpui-alert-secondary-border: #f59e0b;
+    --chirpui-alert-secondary-color: var(--chirpui-accent-secondary);
+
+    /* Glow card — match Pokédex red */
+    --chirpui-glow-card-bg: var(--chirpui-surface);
+    --chirpui-glow-card-border: var(--chirpui-border);
+    --chirpui-glow-card-glow-color: rgba(229, 57, 53, 0.15);
+
+    /* Gradient text — red-to-yellow Pokédex gradient */
+    --chirpui-gradient-text-from: #ef5350;
+    --chirpui-gradient-text-to: #ffca28;
+
+    /* Border beam — red accent */
+    --chirpui-border-beam-color: var(--chirpui-accent);
+
+    /* Shimmer button */
+    --chirpui-shimmer-btn-bg: var(--chirpui-surface-elevated);
+    --chirpui-shimmer-btn-color: var(--chirpui-text);
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    --chirpui-bg: #0e1420;
+    --chirpui-bg-subtle: #131a2a;
+    --chirpui-surface: #1a2332;
+    --chirpui-surface-alt: #1e293b;
+    --chirpui-surface-elevated: #243044;
+    --chirpui-surface-sunken: #080c12;
+    --chirpui-border: #3d4f66;
+    --chirpui-border-subtle: #2d3a4d;
+    --chirpui-text: #f1f5f9;
+    --chirpui-text-muted: #94a3b8;
+    --chirpui-accent: #e53935;
+    --chirpui-accent-hover: #c62828;
+    --chirpui-accent-fg: #ef5350;
+    --chirpui-accent-secondary: #ffca28;
+    --chirpui-primary: #ef5350;
+    --chirpui-success: #66bb6a;
+    --chirpui-warning: #ffca28;
+    --chirpui-error: #ef5350;
+    --chirpui-muted: #78909c;
+    --chirpui-focus-ring: rgba(229, 57, 53, 0.35);
+    --chirpui-card-header-color: var(--chirpui-text);
+    --chirpui-card-hover-border: var(--chirpui-accent);
+    --chirpui-card-body-link-color: var(--chirpui-text);
+    --chirpui-card-body-link-hover-color: var(--chirpui-accent);
+    --chirpui-alert-info-bg: rgba(229, 57, 53, 0.15);
+    --chirpui-alert-info-border: #b71c1c;
+    --chirpui-alert-info-color: #ffcdd2;
+    --chirpui-alert-success-bg: rgba(34, 197, 94, 0.15);
+    --chirpui-alert-success-border: #22c55e;
+    --chirpui-alert-success-color: #86efac;
+    --chirpui-alert-warning-bg: rgba(251, 191, 36, 0.15);
+    --chirpui-alert-warning-border: #f59e0b;
+    --chirpui-alert-warning-color: #fcd34d;
+    --chirpui-alert-error-bg: rgba(239, 68, 68, 0.15);
+    --chirpui-alert-error-border: #ef4444;
+    --chirpui-alert-error-color: #fca5a5;
+    --chirpui-alert-secondary-bg: rgba(255, 202, 40, 0.12);
+    --chirpui-alert-secondary-border: #f59e0b;
+    --chirpui-alert-secondary-color: var(--chirpui-accent-secondary);
+    --chirpui-gradient-text-from: #ef5350;
+    --chirpui-gradient-text-to: #ffca28;
+}
+
+/* --------------------------------------------------------------------------
+   Light palette (paper / cream + red accents)
+   -------------------------------------------------------------------------- */
+[data-theme="light"] {
+    color-scheme: light;
+    --chirpui-bg: #faf5f5;
+    --chirpui-bg-subtle: #f5e8e8;
+    --chirpui-surface: #ffffff;
+    --chirpui-surface-alt: #fff8f8;
+    --chirpui-surface-elevated: #ffffff;
+    --chirpui-surface-sunken: #f1e8e8;
+    --chirpui-border: #e7d5d5;
+    --chirpui-border-subtle: #f0e0e0;
+    --chirpui-text: #1e293b;
+    --chirpui-text-muted: #64748b;
+    --chirpui-accent: #b91c1c;
+    --chirpui-accent-hover: #991b1b;
+    --chirpui-accent-fg: #dc2626;
+    --chirpui-accent-secondary: #ca8a04;
+    --chirpui-primary: #dc2626;
+    --chirpui-success: #16a34a;
+    --chirpui-warning: #d97706;
+    --chirpui-error: #dc2626;
+    --chirpui-muted: #64748b;
+    --chirpui-focus-ring: rgba(185, 28, 28, 0.35);
+    --chirpui-card-header-color: var(--chirpui-text);
+    --chirpui-card-hover-border: var(--chirpui-accent);
+    --chirpui-card-body-link-color: var(--chirpui-text);
+    --chirpui-card-body-link-hover-color: var(--chirpui-accent);
+    --chirpui-alert-info-bg: #fef2f2;
+    --chirpui-alert-info-border: #fecaca;
+    --chirpui-alert-info-color: #b91c1c;
+    --chirpui-alert-success-bg: #f0fdf4;
+    --chirpui-alert-success-border: #bbf7d0;
+    --chirpui-alert-success-color: #15803d;
+    --chirpui-alert-warning-bg: #fffbeb;
+    --chirpui-alert-warning-border: #fde68a;
+    --chirpui-alert-warning-color: #b45309;
+    --chirpui-alert-error-bg: #fef2f2;
+    --chirpui-alert-error-border: #fecaca;
+    --chirpui-alert-error-color: #b91c1c;
+    --chirpui-alert-secondary-bg: #fffbeb;
+    --chirpui-alert-secondary-border: #fde68a;
+    --chirpui-alert-secondary-color: var(--chirpui-accent-secondary);
+    --chirpui-gradient-text-from: #dc2626;
+    --chirpui-gradient-text-to: #ca8a04;
+}
+
+/* --------------------------------------------------------------------------
+   system — follow OS light/dark with matching Pokédex palettes
+   -------------------------------------------------------------------------- */
+@media (prefers-color-scheme: light) {
+    [data-theme="system"] {
+        color-scheme: light;
+        --chirpui-bg: #faf5f5;
+        --chirpui-bg-subtle: #f5e8e8;
+        --chirpui-surface: #ffffff;
+        --chirpui-surface-alt: #fff8f8;
+        --chirpui-surface-elevated: #ffffff;
+        --chirpui-surface-sunken: #f1e8e8;
+        --chirpui-border: #e7d5d5;
+        --chirpui-border-subtle: #f0e0e0;
+        --chirpui-text: #1e293b;
+        --chirpui-text-muted: #64748b;
+        --chirpui-accent: #b91c1c;
+        --chirpui-accent-hover: #991b1b;
+        --chirpui-accent-fg: #dc2626;
+        --chirpui-accent-secondary: #ca8a04;
+        --chirpui-primary: #dc2626;
+        --chirpui-success: #16a34a;
+        --chirpui-warning: #d97706;
+        --chirpui-error: #dc2626;
+        --chirpui-muted: #64748b;
+        --chirpui-focus-ring: rgba(185, 28, 28, 0.35);
+        --chirpui-card-header-color: var(--chirpui-text);
+        --chirpui-card-hover-border: var(--chirpui-accent);
+        --chirpui-card-body-link-color: var(--chirpui-text);
+        --chirpui-card-body-link-hover-color: var(--chirpui-accent);
+        --chirpui-alert-info-bg: #fef2f2;
+        --chirpui-alert-info-border: #fecaca;
+        --chirpui-alert-info-color: #b91c1c;
+        --chirpui-alert-success-bg: #f0fdf4;
+        --chirpui-alert-success-border: #bbf7d0;
+        --chirpui-alert-success-color: #15803d;
+        --chirpui-alert-warning-bg: #fffbeb;
+        --chirpui-alert-warning-border: #fde68a;
+        --chirpui-alert-warning-color: #b45309;
+        --chirpui-alert-error-bg: #fef2f2;
+        --chirpui-alert-error-border: #fecaca;
+        --chirpui-alert-error-color: #b91c1c;
+        --chirpui-alert-secondary-bg: #fffbeb;
+        --chirpui-alert-secondary-border: #fde68a;
+        --chirpui-alert-secondary-color: var(--chirpui-accent-secondary);
+        --chirpui-gradient-text-from: #dc2626;
+        --chirpui-gradient-text-to: #ca8a04;
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    [data-theme="system"] {
+        color-scheme: dark;
+        --chirpui-bg: #0e1420;
+        --chirpui-bg-subtle: #131a2a;
+        --chirpui-surface: #1a2332;
+        --chirpui-surface-alt: #1e293b;
+        --chirpui-surface-elevated: #243044;
+        --chirpui-surface-sunken: #080c12;
+        --chirpui-border: #3d4f66;
+        --chirpui-border-subtle: #2d3a4d;
+        --chirpui-text: #f1f5f9;
+        --chirpui-text-muted: #94a3b8;
+        --chirpui-accent: #e53935;
+        --chirpui-accent-hover: #c62828;
+        --chirpui-accent-fg: #ef5350;
+        --chirpui-accent-secondary: #ffca28;
+        --chirpui-primary: #ef5350;
+        --chirpui-success: #66bb6a;
+        --chirpui-warning: #ffca28;
+        --chirpui-error: #ef5350;
+        --chirpui-muted: #78909c;
+        --chirpui-focus-ring: rgba(229, 57, 53, 0.35);
+        --chirpui-card-header-color: var(--chirpui-text);
+        --chirpui-card-hover-border: var(--chirpui-accent);
+        --chirpui-card-body-link-color: var(--chirpui-text);
+        --chirpui-card-body-link-hover-color: var(--chirpui-accent);
+        --chirpui-alert-info-bg: rgba(229, 57, 53, 0.15);
+        --chirpui-alert-info-border: #b71c1c;
+        --chirpui-alert-info-color: #ffcdd2;
+        --chirpui-alert-success-bg: rgba(34, 197, 94, 0.15);
+        --chirpui-alert-success-border: #22c55e;
+        --chirpui-alert-success-color: #86efac;
+        --chirpui-alert-warning-bg: rgba(251, 191, 36, 0.15);
+        --chirpui-alert-warning-border: #f59e0b;
+        --chirpui-alert-warning-color: #fcd34d;
+        --chirpui-alert-error-bg: rgba(239, 68, 68, 0.15);
+        --chirpui-alert-error-border: #ef4444;
+        --chirpui-alert-error-color: #fca5a5;
+        --chirpui-alert-secondary-bg: rgba(255, 202, 40, 0.12);
+        --chirpui-alert-secondary-border: #f59e0b;
+        --chirpui-alert-secondary-color: var(--chirpui-accent-secondary);
+        --chirpui-gradient-text-from: #ef5350;
+        --chirpui-gradient-text-to: #ffca28;
+    }
+}
+
+body {
+    background: var(--chirpui-bg);
+    color: var(--chirpui-text);
+}

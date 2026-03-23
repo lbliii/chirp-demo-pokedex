@@ -1,6 +1,7 @@
 {% extends "_layout.html" %}
 {% from "chirpui/badge.html" import badge %}
 {% from "chirpui/layout.html" import stack, grid, block, cluster, frame %}
+{% from "chirpui/label_overline.html" import label_overline %}
 {% from "chirpui/tooltip.html" import tooltip %}
 {% from "chirpui/sidebar.html" import shell_boosted_link %}
 
@@ -173,7 +174,7 @@
 {% call block() %}
     {% call glow_card(variant="accent") %}
     <div class="demo-abilities-card">
-      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Abilities</h3>
+      {{ label_overline("Abilities", section=true, tag="h3") }}
       {% call cluster(gap="sm") %}
         {% for aname, hidden in abilities %}
         {% call tooltip("Hidden ability" if hidden else "Standard ability") %}
@@ -194,7 +195,7 @@
       {{ ascii_7seg(total_bst | string, label="Base Stat Total", variant="accent") }}
       {{ animated_counter(total_bst, label="Total BST", variant="mono") }}
       {% call stack(gap="xs") %}
-        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Distribution</span>
+        {{ label_overline("Distribution") }}
         {{ ascii_sparkline(values=[detail.hp, detail.attack, detail.defense, detail.sp_attack, detail.sp_defense, detail.speed], variant="gradient") }}
       {% end %}
     </div>
@@ -207,10 +208,10 @@
    ═══════════════════════════════════════════════════════════════════════════ #}
 {% set flavor_evo_sections = (1 if flavor else 0) + (1 if evolution_display else 0) %}
 {% if flavor_evo_sections > 0 %}
-{% set flavor_evo_grid_cls = "demo-detail-flavor-evo-grid" ~ (" demo-detail-flavor-evo-grid--single" if flavor_evo_sections == 1 else "") %}
-{% call grid(gap="md", cls=flavor_evo_grid_cls) %}
+{% set evo_grid_preset = "detail-two-single" if flavor_evo_sections == 1 else "detail-two" %}
+{% call grid(gap="md", preset=evo_grid_preset) %}
   {% if flavor %}
-  {% call block(cls="demo-detail-flavor-evo-cell") %}
+  {% call block() %}
   {% call callout(variant="neutral", title="Pokédex Entry", icon="book") %}
     <p class="chirpui-prose chirpui-prose-sm demo-pokedex-flavor">{{ flavor }}</p>
   {% end %}
@@ -218,14 +219,14 @@
   {% end %}
 
   {% if evolution_display %}
-  {% call block(cls="demo-detail-flavor-evo-cell") %}
+  {% call block() %}
   {% call surface(variant="muted", cls="demo-evo-surface") %}
   {% call ascii_border(variant="rounded") %}
   <div class="demo-evo-section">
     {% call stack(gap="md") %}
-    <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Evolution</h3>
+    {{ label_overline("Evolution", section=true, tag="h3") }}
     {{ ascii_stepper(steps=evo_labels, current=evo_step, variant="accent") }}
-    {% call cluster(gap="lg", cls="demo-evo-sprites") %}
+    {% call cluster(gap="lg", cls="chirpui-cluster--detail-two-sprites") %}
       {% for row in evolution_display %}
       {% call shell_boosted_link(href="/pokemon/" ~ row.id, cls="demo-evo-sprite-item") %}
         <img src="{{ row.id | sprite }}" alt="{{ row.label }}" width="48" height="48" loading="lazy">
@@ -249,7 +250,7 @@
 {% call block() %}
     {% call surface(variant="muted") %}
     <div class="demo-profile-card">
-      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Biology</h3>
+      {{ label_overline("Biology", section=true, tag="h3") }}
       {{ description_list(variant="horizontal", compact=true, divided=true, items=biology_items) }}
     </div>
     {% end %}
@@ -258,7 +259,7 @@
 {% call block() %}
     {% call surface(variant="muted") %}
     <div class="demo-breed-card">
-      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Catch &amp; Breed</h3>
+      {{ label_overline("Catch & Breed", section=true, tag="h3") }}
       {{ ascii_progress(value=catch_pct, label="Catch Rate (vs 255)", variant="accent") }}
       {% if show_gender_donut %}
       {% call cluster(gap="md") %}
@@ -289,10 +290,10 @@
     {% call surface(variant="muted") %}
     {% call ascii_border(variant="rounded") %}
     <div class="demo-type-matchup-card">
-      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Type matchups</h3>
+      {{ label_overline("Type matchups", section=true, tag="h3") }}
       {% call stack(gap="md") %}
       <div class="demo-type-matchup-block">
-        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Weak to</span>
+        {{ label_overline("Weak to") }}
         {% call cluster(gap="sm") %}
           {% for label in matchups.weak %}
           {% set slug = label | matchup_type_slug %}
@@ -313,7 +314,7 @@
         {% end %}
       </div>
       <div class="demo-type-matchup-block">
-        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Resists</span>
+        {{ label_overline("Resists") }}
         {% call cluster(gap="sm") %}
           {% for label in matchups.resist %}
           {% set slug = label | matchup_type_slug %}
@@ -334,7 +335,7 @@
         {% end %}
       </div>
       <div class="demo-type-matchup-block">
-        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Immune</span>
+        {{ label_overline("Immune") }}
         {% call cluster(gap="sm") %}
           {% for label in matchups.immune %}
           {% set slug = label | matchup_type_slug %}

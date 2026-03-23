@@ -250,4 +250,3 @@ async def leaderboard(db, limit: int = 10) -> list[LeaderRow]:
             ),
         )
     return out
-

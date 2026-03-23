@@ -1,0 +1,104 @@
+{% extends "_layout.html" %}
+{% from "chirpui/layout.html" import cluster %}
+{% from "chirpui/typing_indicator.html" import typing_indicator %}
+
+{% block title %}Professor{% end %}
+
+{% block page_body %}
+{% call container(max_width="56rem") %}
+{% call stack(gap="lg") %}
+<div x-data="professor"
+     @chirp:sse:connected.window="connected = true"
+     @chirp:sse:disconnected.window="connected = false">
+  {% call cluster(gap="md") %}
+    {{ gradient_text("Ask the Pokédex", tag="h2", cls="demo-hero-title") }}
+    {% if disabled %}
+    {{ status_indicator("Disabled", variant="default") }}
+    {% elif not ollama_ok %}
+    {{ status_indicator("Offline", variant="error", pulse=true) }}
+    {% else %}
+    <span x-show="!asking">{{ status_indicator("Online", variant="success", pulse=true) }}</span>
+    <span x-show="asking" x-cloak>{{ status_indicator("Thinking…", variant="accent", pulse=true) }}</span>
+    {% end %}
+  {% end %}
+  <p class="chirpui-text-muted chirpui-font-sm">Ollama + SQLite retrieval · model {{ model }}</p>
+
+  {% if disabled %}
+  {% call callout(variant="warning", title="Professor Disabled") %}
+  <p>Professor routes are disabled. Set <code>PROFESSOR_ENABLED=true</code> to enable.</p>
+  {% end %}
+  {% else %}
+
+  {% if not ollama_ok %}
+  {% call callout(variant="error", title="Professor is Napping") %}
+  <p>Ollama is unreachable. Start <code>ollama serve</code> or set <code>OLLAMA_BASE</code>.</p>
+  {% end %}
+  {% end %}
+
+  {% if history %}
+  {% call callout(variant="info", title="Recent Questions") %}
+  {% for t in history %}
+  <div class="chirpui-font-sm" style="margin-bottom:0.75rem">
+    <div><strong>Q:</strong> {{ t.question }}</div>
+    <div class="chirpui-text-muted" style="max-height:8rem;overflow:auto"><strong>A:</strong> {{ t.answer }}</div>
+  </div>
+  {% end %}
+  {% end %}
+  {% end %}
+
+  {% call border_beam(variant="accent") %}
+  <div style="padding:1.5rem">
+  <form method="post" action="/professor/ask" class="chirpui-form"
+        hx-post="/professor/ask" hx-target="#professor-answer" hx-swap="innerHTML"
+        hx-disinherit="hx-select"
+        @htmx:before-request="asking = true"
+        @htmx:after-request="asking = false">
+    {{ csrf_field() }}
+    <label for="prof-q" class="chirpui-text-muted chirpui-font-sm">Your question</label>
+    <textarea id="prof-q" name="message" rows="3" class="chirpui-field__input" style="min-width:100%"
+              placeholder="e.g. What are Pikachu's base stats?" required
+              x-ref="profInput" :disabled="asking"></textarea>
+    <div style="margin-top:0.75rem">
+      <button type="submit" class="chirpui-btn chirpui-btn--primary" :disabled="asking"
+              x-text="asking ? 'Thinking…' : 'Ask the Professor'"></button>
+    </div>
+  </form>
+  </div>
+  {% end %}
+
+  <div id="professor-answer" class="chirpui-fragment-island" hx-disinherit="hx-select hx-target hx-swap">
+    {% block answer_area %}
+    {% if answer_markdown %}
+    <div class="prose">{{ answer_markdown | markdown }}</div>
+    {% end %}
+    {% end %}
+
+    {% block stream_scaffold %}
+    {% if question %}
+    <p class="chirpui-text-muted chirpui-font-sm">Q: {{ question }}</p>
+    <div hx-ext="sse" sse-connect="/professor/stream" hx-disinherit="hx-target hx-swap">
+    <div class="professor-stream prose"
+         sse-swap="fragment"
+         hx-swap="beforeend"
+         hx-target="this"
+         sse-close="done">{{ typing_indicator(cls="demo-professor-typing") }}<span class="professor-cursor"></span></div>
+    </div>
+    {% end %}
+    {% end %}
+
+    {%- block stream_token -%}
+    {%- if token -%}{{ token }}{%- end -%}
+    {%- end -%}
+  </div>
+  {% end %}
+</div>{# /x-data="professor" #}
+{% end %}
+{% end %}
+
+<script>
+Alpine.safeData('professor', () => ({
+  asking: false,
+  connected: true,
+}));
+</script>
+{% end %}

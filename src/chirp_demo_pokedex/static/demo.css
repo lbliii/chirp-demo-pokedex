@@ -44,6 +44,20 @@ body {
   padding-block: 1.25rem 2rem;
 }
 
+/* Collapse shell-actions when empty — avoid display:none so HTMX OOB swaps do not
+   toggle display (visible flicker when children are removed then re-added). */
+#chirp-shell-actions:not(:has(*)) {
+  flex: 0 0 0;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Legacy safety: outerHTML + #main swaps nested a second <main> inside #main.
    Flatten so only the outer shell main is the scroll container. */
 .chirpui-app-shell__main > main.chirpui-app-shell__main {
@@ -68,11 +82,15 @@ body {
   text-decoration: none;
   color: inherit;
   display: block;
+  width: 100%;
 }
 
 .demo-pokemon-card {
   position: relative;
   overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   border-radius: var(--chirpui-radius-md, 0.75rem);
   padding: 1rem 1rem 0.85rem;
   cursor: pointer;
@@ -137,8 +155,10 @@ body {
 
 .demo-pokemon-card__stats {
   justify-content: space-around;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
   width: 100%;
+  min-width: 0;
   font-size: 0.75rem;
   padding-top: 0.4rem;
   border-top: 1px solid var(--chirpui-border-subtle, var(--chirpui-border));
@@ -164,7 +184,7 @@ body {
   color: var(--chirpui-text);
 }
 
-/* Card wrapper — holds the link + party form in valid HTML */
+/* Card wrapper — holds the link + party form in valid HTML (grid cell; shrink: chirpui.css .chirpui-grid > *) */
 .demo-card-wrap {
   position: relative;
 }
@@ -336,65 +356,12 @@ body {
   line-height: 1.55;
 }
 
-/* Pokédex flavor + evolution share one row — avoids a full-width evolution card with empty space */
-.demo-detail-flavor-evo-grid.chirpui-grid {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  align-items: stretch;
-}
-
-.demo-detail-flavor-evo-grid.demo-detail-flavor-evo-grid--single.chirpui-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.demo-detail-flavor-evo-grid .demo-detail-flavor-evo-cell {
-  min-width: 0;
-}
-
-.demo-detail-flavor-evo-grid .demo-evo-surface,
-.demo-detail-flavor-evo-grid .chirpui-callout {
-  height: 100%;
-}
-
-@media (max-width: 52rem) {
-  .demo-detail-flavor-evo-grid.chirpui-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .demo-detail-flavor-evo-grid .demo-evo-sprites {
-    justify-content: center;
-  }
-}
-
-/* Overline labels — use with chirpui-font-xs chirpui-text-muted */
-.demo-label-overline {
-  display: block;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin: 0 0 0.35rem;
-}
-
-.demo-label-overline--section {
-  margin-bottom: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
 .demo-abilities-card {
   padding: 1rem;
 }
 
 .demo-evo-section {
   padding: 1rem;
-}
-
-/* Evolution sprites: start-aligned in wide two-column row; centered if only evo/flavor or narrow viewport */
-.demo-detail-flavor-evo-grid:not(.demo-detail-flavor-evo-grid--single) .demo-evo-sprites {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-
-.demo-detail-flavor-evo-grid--single .demo-evo-sprites {
-  justify-content: center;
 }
 
 .demo-evo-sprite-item {
