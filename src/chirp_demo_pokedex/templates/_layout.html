@@ -3,10 +3,10 @@
 {% from "chirpui/layout.html" import container, stack, grid, cluster, section_header %}
 {% from "chirpui/surface.html" import surface %}
 {% from "chirpui/badge.html" import badge %}
-{% from "chirpui/button.html" import btn %}
+{% from "chirpui/button.html" import btn, button_group %}
 {% from "chirpui/sortable_list.html" import sortable_list, sortable_item %}
 {% from "chirpui/empty.html" import empty_state %}
-{% from "chirpui/sidebar.html" import sidebar, sidebar_link, sidebar_section %}
+{% from "chirpui/sidebar.html" import sidebar, sidebar_link, sidebar_section, shell_brand_link %}
 {% from "chirpui/theme_toggle.html" import theme_toggle %}
 {% from "chirpui/gradient_text.html" import gradient_text %}
 {% from "chirpui/glow_card.html" import glow_card %}
@@ -34,25 +34,22 @@
 {% from "chirpui/symbol_rain.html" import symbol_rain %}
 {% from "chirpui/description_list.html" import description_list, description_item %}
 {% from "chirpui/ascii_vu_meter.html" import ascii_vu_meter, vu_meter_stack %}
-{% from "chirpui/ascii_fader.html" import ascii_fader, fader_bank %}
 {% from "chirpui/ascii_7seg.html" import ascii_7seg %}
 {% from "chirpui/ascii_split_flap.html" import split_flap, split_flap_board %}
-{% from "chirpui/ascii_knob.html" import ascii_knob %}
+{% from "chirpui/typewriter.html" import typewriter %}
+{% from "chirpui/ascii_stepper.html" import ascii_stepper %}
+{% from "chirpui/ascii_progress.html" import ascii_progress %}
+{% from "chirpui/donut.html" import donut %}
 {% from "chirpui/ascii_indicator.html" import indicator, indicator_row %}
 {% from "chirpui/ascii_border.html" import ascii_border %}
 {% from "chirpui/ascii_badge.html" import ascii_badge %}
 {% from "chirpui/ascii_sparkline.html" import ascii_sparkline %}
-{% from "chirpui/ascii_ticker.html" import ascii_ticker %}
-
 {% block title %}{{ title | default("Pokédex Demo") }}{% end %}
 
 {% block brand_link %}
-<a href="/"
-   class="chirpui-app-shell__brand"
-   hx-boost="true"
-   hx-target="#main"
-   hx-swap="outerHTML"
-   hx-select="#main">{% call sparkle(count=3, variant="gold") %}Pokédex Demo{% end %}</a>
+{% call shell_brand_link() %}
+  {% call sparkle(count=3, variant="gold") %}Pokédex Demo{% end %}
+{% end %}
 {% end %}
 
 {% block head_extra %}
@@ -65,16 +62,19 @@
 {% end %}
 
 {% block topbar_end %}
-<div class="demo-auth-cluster chirpui-cluster" style="gap:0.75rem;align-items:center">
+<div class="chirpui-cluster chirpui-cluster--sm">
   {% if current_user().is_authenticated %}
+  {% call button_group() %}
   <span class="chirpui-text-muted chirpui-font-sm">{{ current_user().name }}</span>
   <form method="post" action="/logout" class="chirpui-form" style="display:inline" hx-boost="false">
     {{ csrf_field() }}
     {{ btn("Log out", variant="ghost", size="sm", type="submit") }}
   </form>
+  {% end %}
   {% else %}
-  {{ btn("Log in", variant="ghost", size="sm", href="/login") }}
-  {{ btn("Register", variant="secondary", size="sm", href="/register") }}
+  {% call button_group() %}
+  {{ btn("Log in", variant="ghost", size="sm", href="/login") }}{{ btn("Register", variant="default", size="sm", href="/register") }}
+  {% end %}
   {% end %}
   {{ theme_toggle() }}
 </div>
@@ -98,3 +98,4 @@
 </div>
 <div id="party-toast" class="demo-party-toast-slot" hx-disinherit="*"></div>
 {% end %}
+
