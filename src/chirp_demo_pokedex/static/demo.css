@@ -1,0 +1,1081 @@
+/* ==========================================================================
+   chirp-demo-pokedex — Custom styles layered on ChirpUI tokens
+   Gradients, motion, depth, polish — the details that make it S-tier.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   View Transitions — custom page-content animations.
+   chirpui-transitions.css handles @view-transition, #main naming, and root
+   suppression. We only override the default crossfade with a subtle slide.
+   During HTMX outerHTML swaps two #main elements co-exist briefly; strip the
+   VT name from the outgoing one so the browser doesn't reject the transition.
+   -------------------------------------------------------------------------- */
+#main.htmx-swapping {
+  view-transition-name: none;
+}
+
+::view-transition-old(page-content) {
+  animation: demo-vt-fade-out 0.15s ease-out;
+}
+::view-transition-new(page-content) {
+  animation: demo-vt-fade-in 0.2s ease-in;
+}
+@keyframes demo-vt-fade-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes demo-vt-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* --------------------------------------------------------------------------
+   Typography — Inter variable font tuning
+   -------------------------------------------------------------------------- */
+body {
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* --------------------------------------------------------------------------
+   Page wrapper
+   -------------------------------------------------------------------------- */
+.demo-page {
+  padding-block: 1.25rem 2rem;
+}
+
+/* --------------------------------------------------------------------------
+   Hero header for index page
+   -------------------------------------------------------------------------- */
+.demo-hero-header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.demo-hero-title {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.demo-hero-counter {
+  display: flex;
+  align-items: baseline;
+}
+
+.demo-species-counter {
+  font-size: 0.9rem;
+  color: var(--chirpui-text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Pokemon grid cards — gradient backgrounds + hover animations
+   -------------------------------------------------------------------------- */
+.demo-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.demo-pokemon-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--chirpui-radius-md, 0.75rem);
+  padding: 1rem 1rem 0.85rem;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.demo-pokemon-card:hover {
+  transform: translateY(-6px);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.demo-pokemon-card__ghost-id {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -65%);
+  font-size: 4.5rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.04);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.demo-pokemon-card__sprite {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  transition: transform 0.25s ease;
+  z-index: 1;
+  flex-shrink: 0;
+}
+
+.demo-pokemon-card:hover .demo-pokemon-card__sprite {
+  transform: scale(1.15) translateY(-3px);
+}
+
+.demo-pokemon-card__body {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.demo-pokemon-card__name {
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.demo-pokemon-card__types {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.demo-pokemon-card__stats {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  font-size: 0.75rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  margin-top: 0.15rem;
+}
+
+.demo-pokemon-card__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.demo-pokemon-card__stat-label {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.demo-pokemon-card__stat-val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Card wrapper — holds the link + party form in valid HTML */
+.demo-card-wrap {
+  position: relative;
+}
+
+.demo-card-party-form {
+  position: absolute;
+  bottom: 0.6rem;
+  right: 0.6rem;
+  z-index: 3;
+  margin: 0;
+}
+
+.demo-card-party-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease,
+    transform 0.15s ease;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-family: inherit;
+}
+
+.demo-card-wrap:hover .demo-card-party-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.7);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.demo-card-party-btn:hover {
+  background: var(--chirpui-accent, #e53935) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+  transform: scale(1.15);
+}
+
+.demo-card-party-btn:active {
+  transform: scale(0.95);
+}
+
+/* ChirpUI badge sizing in grid + team */
+.demo-type-badge-wrap {
+  font-size: 0.65rem;
+  padding: 0.12rem 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.demo-team-type-badge {
+  font-size: 0.6rem;
+  padding: 0.1rem 0.35rem;
+  text-transform: uppercase;
+}
+
+/* Legendary shimmer badge */
+.demo-legendary-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, #f8d030, #f08030);
+  color: #333;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  margin-left: 0.4rem;
+  box-shadow: 0 1px 4px rgba(240, 128, 48, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   Detail page — Pokédex Terminal bento layout
+   -------------------------------------------------------------------------- */
+.demo-detail-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+/* Hero strip — two-column artwork + identity */
+.demo-hero-surface {
+  border-radius: var(--chirpui-radius-lg, 1rem);
+  overflow: hidden;
+}
+
+.demo-hero-strip {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 1fr;
+  gap: 2rem;
+  padding: 2rem;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--type-hex) 15%, transparent), transparent 60%);
+}
+
+@media (max-width: 48rem) {
+  .demo-hero-strip {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+
+.demo-hero-artwork-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.demo-hero-artwork-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+}
+
+.demo-detail-artwork {
+  width: 300px;
+  height: 300px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 32px rgba(0, 0, 0, 0.45));
+  transition: transform 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.demo-detail-artwork:hover {
+  transform: scale(1.05);
+}
+
+.demo-hero-identity-col {
+  display: flex;
+  align-items: center;
+}
+
+.demo-hero-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.demo-hero-pokemon-name {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  text-transform: capitalize;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.demo-hero-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.demo-detail-type-badge {
+  font-size: 0.85rem;
+  padding: 0.3rem 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+/* Bento grid */
+.demo-bento-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.demo-bento-grid--stats {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+
+.demo-bento-grid--meta {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 64rem) {
+  .demo-bento-grid--stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .demo-bento-grid--stats .demo-bento-item--span-2 {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 48rem) {
+  .demo-bento-grid--stats,
+  .demo-bento-grid--meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+.demo-bento-item {
+  min-width: 0;
+}
+
+.demo-bento-item--span-2 {
+  grid-column: span 2;
+}
+
+@media (max-width: 48rem) {
+  .demo-bento-item--span-2 {
+    grid-column: span 1;
+  }
+}
+
+/* BST card internals */
+.demo-bst-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  align-items: center;
+}
+
+.demo-bst-sparkline-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.demo-bst-sparkline-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--chirpui-text-muted, #94a3b8);
+}
+
+/* Section titles inside bento cards */
+.demo-section-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--chirpui-text-muted, #94a3b8);
+  margin: 0 0 0.75rem;
+}
+
+/* Profile card */
+.demo-profile-card {
+  padding: 1.25rem;
+}
+
+.demo-legendary-indicator {
+  margin-top: 0.75rem;
+}
+
+/* Knobs card */
+.demo-knobs-card {
+  padding: 1.25rem;
+}
+
+.demo-knobs-row {
+  display: flex;
+  gap: 2rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Type panel */
+.demo-type-panel {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.demo-type-panel-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Action strip */
+.demo-action-strip {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--chirpui-border, rgba(255, 255, 255, 0.08));
+  flex-wrap: wrap;
+}
+
+.demo-detail-team-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+/* Grain centering inside artwork wrappers */
+.demo-hero-artwork-inner .chirpui-grain {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   Team page
+   -------------------------------------------------------------------------- */
+.demo-team-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+
+.demo-team-add-card {
+  padding: 1rem 1.1rem;
+  border-radius: var(--chirpui-radius-md, 0.5rem);
+}
+
+.demo-team-notice,
+.demo-team-error {
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--chirpui-radius-md, 0.5rem);
+}
+
+.demo-team-notice p,
+.demo-team-error p {
+  margin: 0;
+}
+
+.demo-team-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 36rem) {
+  .demo-team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.demo-detail-team-form {
+  display: inline-flex;
+  margin: 0;
+}
+
+.demo-team-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.demo-team-slot img {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+/* Team filled slot — type gradient strip inside glow card */
+.demo-team-slot-filled {
+  border-left: 3px solid var(--slot-type-color, var(--chirpui-accent));
+  padding-left: 0.75rem;
+}
+
+.chirpui-sortable__content .chirpui-glow-card {
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Pokechat — full-page Bravenet-style chatroom
+   -------------------------------------------------------------------------- */
+
+/* Override app-shell main when pokechat fills it.
+   Must become a flex column so children can use flex:1 instead of height:100%,
+   which breaks on HTMX innerHTML swap (grid track height is implicit). */
+.chirpui-app-shell__main:has(.pokechat-page) {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Page wrapper — fills the entire #main slot edge-to-edge */
+.pokechat-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.pokechat-page .chirpui-chat-layout {
+  flex: 1;
+  min-height: 0;
+}
+
+.pokechat-page .chirpui-chat-layout__main {
+  background: var(--chirpui-surface-sunken, #0f172a);
+  border-right: 1px solid var(--chirpui-border, #334155);
+}
+
+.pokechat-page .chirpui-chat-layout__messages {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+
+.pokechat-page .chirpui-chat-layout__input {
+  padding: 0;
+  border-top: none;
+}
+
+/* Room header */
+.pokechat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--chirpui-border, #334155);
+  background: var(--chirpui-surface, #1e293b);
+  flex-shrink: 0;
+}
+
+.pokechat-header__left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pokechat-header__right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pokechat-room-name {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.pokechat-disconnected {
+  color: var(--chirpui-danger, #ef4444);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* MOTD banner */
+.pokechat-motd {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--chirpui-border, #334155);
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: var(--chirpui-accent-secondary, #ffca28);
+  flex-shrink: 0;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* Transcript — fills remaining vertical space */
+.pokechat-transcript {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  scroll-behavior: smooth;
+}
+
+.pokechat-transcript::-webkit-scrollbar { width: 6px; }
+.pokechat-transcript::-webkit-scrollbar-track { background: transparent; }
+.pokechat-transcript::-webkit-scrollbar-thumb {
+  background: var(--chirpui-border, #475569);
+  border-radius: 3px;
+}
+
+/* Chat lines */
+.pokechat-line {
+  margin-bottom: 0.3rem;
+  animation: demo-chat-appear 0.18s ease-out;
+}
+
+@keyframes demo-chat-appear {
+  from { opacity: 0; transform: translateX(-6px); }
+}
+
+.pokechat-ts {
+  color: var(--chirpui-text-muted, #94a3b8);
+  font-size: 0.72rem;
+}
+
+.pokechat-nick {
+  font-weight: 700;
+}
+
+.pokechat-body {
+  word-break: break-word;
+}
+
+/* System messages (join/leave) */
+.pokechat-line--system {
+  animation: none;
+}
+
+.pokechat-system {
+  color: var(--chirpui-text-muted, #94a3b8);
+  font-style: italic;
+  font-size: 0.75rem;
+}
+
+/* Emote / action lines */
+.pokechat-line--emote {
+  font-style: italic;
+}
+
+.pokechat-emote {
+  font-style: italic;
+}
+
+/* Scroll-to-bottom anchor */
+.pokechat-scroll-anchor {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  font-size: 0.75rem;
+}
+
+/* Composer */
+.pokechat-composer {
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--chirpui-border, #334155);
+  background: var(--chirpui-surface, #1e293b);
+}
+
+.pokechat-composer-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pokechat-composer__nick {
+  flex-shrink: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pokechat-composer__nick-input {
+  max-width: 7rem;
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.pokechat-composer__message {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Activity sidebar (user list) ──────────────────────────────────── */
+.pokechat-page .chirpui-chat-layout__activity {
+  background: var(--chirpui-surface, #1e293b);
+  display: flex;
+  flex-direction: column;
+}
+
+.pokechat-activity {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+
+.pokechat-activity__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--chirpui-border, #334155);
+}
+
+.pokechat-activity__title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pokechat-userlist {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem 0.75rem;
+}
+
+.pokechat-userlist__user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem;
+  border-radius: var(--chirpui-radius-sm, 0.25rem);
+  font-size: 0.8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.pokechat-userlist__user:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.pokechat-userlist__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 4px currentColor;
+}
+
+.pokechat-userlist__nick {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pokechat-activity__info {
+  margin-top: auto;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--chirpui-border, #334155);
+}
+
+.pokechat-activity__room-label {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.2rem;
+}
+
+/* SSE listener sinks — zero-size but not display:none (htmx needs them in flow) */
+.pokechat-sse-sink {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Sound toggle */
+.pokechat-sound-btn {
+  font-size: 1rem;
+  padding: 0.25rem 0.5rem;
+}
+
+/* ── Responsive: collapse sidebar on small screens ─────────────────── */
+@media (max-width: 640px) {
+  .pokechat-page .chirpui-chat-layout__activity {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Professor streaming
+   -------------------------------------------------------------------------- */
+.professor-stream {
+  min-height: 2rem;
+  white-space: pre-wrap;
+}
+
+.demo-professor-typing {
+  display: inline-flex;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+
+.professor-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--chirpui-accent, #e53935);
+  vertical-align: text-bottom;
+  animation: demo-blink 0.8s step-end infinite;
+}
+
+@keyframes demo-blink {
+  50% { opacity: 0; }
+}
+
+.demo-auth-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   Whoami
+   -------------------------------------------------------------------------- */
+.demo-whoami {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  padding: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   htmx loading states
+   -------------------------------------------------------------------------- */
+.htmx-request .demo-pokemon-card { opacity: 0.5; transition: opacity 0.15s; }
+
+/* --------------------------------------------------------------------------
+   Party toast
+   -------------------------------------------------------------------------- */
+.demo-party-toast-slot {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 900;
+  pointer-events: none;
+}
+.demo-party-toast {
+  pointer-events: auto;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--chirpui-radius-md, 0.5rem);
+  font-size: var(--chirpui-font-sm, 0.875rem);
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+  color: var(--chirpui-on-surface, #fff);
+  max-width: 22rem;
+}
+.demo-party-toast--success {
+  background: var(--chirpui-success, #22c55e);
+  color: #fff;
+}
+.demo-party-toast--warning {
+  background: var(--chirpui-warning, #f59e0b);
+  color: #000;
+}
+.demo-party-toast--error {
+  background: var(--chirpui-error, #ef4444);
+  color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   Quiz (Who's That Pokémon?)
+   -------------------------------------------------------------------------- */
+.demo-quiz-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.demo-quiz-score-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.demo-quiz-split-flap {
+  flex: 1 1 16rem;
+  min-width: min(100%, 16rem);
+}
+
+.demo-quiz-streak-wrap {
+  flex: 0 0 auto;
+}
+
+.demo-quiz-progress-wrap {
+  flex: 1 1 12rem;
+  min-width: min(100%, 12rem);
+}
+
+.demo-quiz-arena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.demo-quiz-silhouette-wrap,
+.demo-quiz-reveal__sprite {
+  display: flex;
+  justify-content: center;
+}
+
+.demo-quiz-silhouette {
+  display: block;
+  margin: 0 auto;
+  filter: brightness(0) saturate(0);
+  transition: filter 0.6s ease;
+}
+
+.demo-quiz-revealed {
+  filter: brightness(1) saturate(1);
+}
+
+.demo-quiz-reveal-entrance {
+  animation: demo-quiz-reveal-pop 0.55s ease-out;
+}
+
+@keyframes demo-quiz-reveal-pop {
+  from {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.demo-quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100%, 28rem);
+}
+
+.demo-quiz-choice-form {
+  margin: 0;
+}
+
+.demo-quiz-choice-btn {
+  width: 100%;
+  text-transform: capitalize;
+}
+
+.demo-quiz-feedback {
+  text-align: center;
+  max-width: 28rem;
+}
+
+.demo-quiz-neon {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  margin: 0 0 0.25rem;
+}
+
+.demo-quiz-lb-preview {
+  margin-top: 1.5rem;
+}
+
+.demo-quiz-lb {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.demo-quiz-lb__row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--chirpui-border-subtle, rgb(255 255 255 / 0.08));
+}
+
+.demo-quiz-lb--compact .demo-quiz-lb__row {
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.demo-quiz-lb__name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Reduced motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .demo-pokemon-card,
+  .demo-pokemon-card__sprite,
+  .demo-detail-artwork,
+  .demo-stat-bar,
+  .pokechat-line,
+  .demo-quiz-silhouette,
+  .demo-quiz-revealed,
+  .demo-quiz-reveal-entrance {
+    transition: none;
+    animation: none;
+  }
+
+  .demo-quiz-silhouette {
+    filter: brightness(0) saturate(0);
+  }
+
+  .demo-quiz-revealed {
+    filter: brightness(1) saturate(1);
+  }
+}
+

@@ -1,0 +1,287 @@
+{# Fragments: hx_answer, hx_next — imports duplicated for isolated fragment render #}
+{% extends "_layout.html" %}
+{% from "chirpui/layout.html" import container, stack %}
+{% from "chirpui/surface.html" import surface %}
+{% from "chirpui/badge.html" import badge %}
+{% from "chirpui/gradient_text.html" import gradient_text %}
+{% from "chirpui/tooltip.html" import tooltip %}
+{% from "chirpui/progress.html" import progress_bar %}
+{% from "chirpui/neon_text.html" import neon_text %}
+{% from "chirpui/shimmer_button.html" import shimmer_button %}
+{% from "chirpui/ascii_split_flap.html" import split_flap_row, split_flap_board %}
+{% from "chirpui/ascii_border.html" import ascii_border %}
+{% from "chirpui/ascii_sparkline.html" import ascii_sparkline %}
+{% from "chirpui/number_ticker.html" import number_ticker %}
+{% from "chirpui/button.html" import btn %}
+
+{% block title %}{% if leaderboard_only %}Quiz leaderboard{% else %}Who's That Pokémon?{% end %}{% end %}
+
+{% block page_body %}
+{% if leaderboard_only %}
+{% call container(max_width="56rem") %}
+{% call stack(gap="lg") %}
+  {{ gradient_text("Quiz leaderboard", tag="h2", cls="demo-hero-title") }}
+  <p class="chirpui-text-muted chirpui-font-sm">
+    <a href="/quiz" class="chirpui-text-muted">← Back to quiz</a>
+  </p>
+  {% call surface(variant="elevated", padding="lg") %}
+  {% if leaderboard_rows %}
+  <div class="demo-quiz-lb" role="table" aria-label="Top scores">
+    {% for row in leaderboard_rows %}
+    <div class="demo-quiz-lb__row">
+      <div class="demo-quiz-lb__rank">
+        {{ badge("#" ~ row.rank, variant="accent", fill="subtle") }}
+      </div>
+      <div class="demo-quiz-lb__name">{{ row.display_name }}</div>
+      <div class="demo-quiz-lb__score">
+        {{ number_ticker(row.best_score, variant="mono", size="lg") }}
+      </div>
+      <div class="demo-quiz-lb__streak" title="Best streak">
+        {{ badge("x" ~ row.best_streak ~ " STREAK", variant="muted", fill="subtle", cls="demo-quiz-lb__streak-badge") }}
+      </div>
+      <div class="demo-quiz-lb__spark" title="Last answers (correctness)">
+        {{ ascii_sparkline(values=row.accuracy_values, variant="gradient") }}
+      </div>
+    </div>
+    {% end %}
+  </div>
+  {% else %}
+  <p class="chirpui-text-muted chirpui-font-sm">No scores yet — play a round while logged in.</p>
+  {% end %}
+  {% end %}
+{% end %}
+{% end %}
+{% else %}
+{% call container(max_width="56rem") %}
+{% call stack(gap="lg") %}
+  <div class="demo-quiz-hero">
+    {{ gradient_text("Who's That Pokémon?", tag="h2", cls="demo-hero-title") }}
+    {% call tooltip(hint="Correct: 10 + (streak × 5) points. Wrong resets streak to 0. Log in to save bests.") %}
+      {{ btn("Scoring rules", variant="ghost", size="sm", type="button") }}
+    {% end %}
+  </div>
+  <p class="chirpui-text-muted chirpui-font-sm">
+    Silhouette quiz · <a href="/quiz/leaderboard" class="chirpui-text-muted">Leaderboard</a>
+    {% if not current_user().is_authenticated %}
+    · <span class="chirpui-text-muted">Sign in to record scores</span>
+    {% end %}
+  </p>
+
+  <div id="quiz-score-strip" class="demo-quiz-score-bar">
+    {% call split_flap_board(title="RUN", variant="amber", cls="demo-quiz-split-flap") %}
+      {{ split_flap_row(cells=[(score | string), "PTS", (streak | string), "STRK"]) }}
+    {% end %}
+    <div class="demo-quiz-streak-wrap">
+      {% if streak > 0 %}
+      {{ badge("x" ~ streak ~ " STREAK", variant="success", fill="subtle") }}
+      {% else %}
+      {{ badge("x0 STREAK", variant="muted", fill="subtle") }}
+      {% end %}
+    </div>
+    <div class="demo-quiz-progress-wrap">
+      {{ progress_bar(value=progress_value, max=10, label="Round " ~ round_n ~ " · max 10") }}
+    </div>
+  </div>
+
+  <div id="quiz-arena" class="demo-quiz-arena chirpui-fragment-island" hx-disinherit="hx-select hx-target hx-swap">
+    {% if phase == "reveal" %}
+    <div class="demo-quiz-reveal" x-data="{ on: true }">
+      <div class="demo-quiz-reveal__sprite">
+        {% call ascii_border(variant="rounded", glyph="?") %}
+        <img src="{{ answer_pokemon.id | sprite }}"
+             width="192" height="192"
+             alt=""
+             class="demo-quiz-silhouette demo-quiz-revealed demo-quiz-reveal-entrance"
+             loading="lazy">
+        {% end %}
+      </div>
+      <div class="demo-quiz-feedback">
+        {% if last_correct %}
+        {{ neon_text("CORRECT!", color="green", animation="pulse", tag="p", cls="demo-quiz-neon") }}
+        {% else %}
+        {{ neon_text("WRONG!", color="red", animation="pulse", tag="p", cls="demo-quiz-neon") }}
+        {% end %}
+        <p class="chirpui-font-lg" style="text-transform:capitalize;margin:0.5rem 0"><strong>{{ answer_pokemon.name }}</strong></p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.5rem">
+          {% for ty in answer_pokemon.types.split(",") %}
+          {{ badge(ty, color=ty, fill="subtle") }}
+          {% end %}
+        </div>
+        {% if last_correct %}
+        <p class="chirpui-text-muted chirpui-font-sm">+<strong>{{ points_earned }}</strong> points</p>
+        {% else %}
+        <p class="chirpui-text-muted chirpui-font-sm">The correct choice was highlighted below.</p>
+        {% end %}
+      </div>
+      <form method="post" action="/quiz/next"
+            hx-post="/quiz/next" hx-target="#quiz-arena" hx-swap="outerHTML"
+            style="margin-top:1rem">
+        {{ csrf_field() }}
+        {{ shimmer_button("Next Pokémon", variant="primary", size="lg", type="submit", icon="→") }}
+      </form>
+    </div>
+    {% else %}
+    <div x-data="{ busy: false }" class="demo-quiz-question">
+      <div class="demo-quiz-silhouette-wrap">
+        {% call ascii_border(variant="rounded", glyph="?") %}
+        <img src="{{ answer_pokemon.id | sprite }}"
+             width="192" height="192"
+             alt="Silhouette"
+             class="demo-quiz-silhouette"
+             loading="lazy">
+        {% end %}
+      </div>
+      <div class="demo-quiz-choices">
+        {% for c in choices %}
+        <form method="post" action="/quiz/answer"
+              class="demo-quiz-choice-form"
+              hx-post="/quiz/answer" hx-target="#quiz-arena" hx-swap="outerHTML"
+              @submit="if (busy) { $event.preventDefault(); return }; busy = true">
+          {{ csrf_field() }}
+          <input type="hidden" name="choice_id" value="{{ c.id }}">
+          <button type="submit" class="chirpui-pulsing-btn chirpui-pulsing-btn--primary demo-quiz-choice-btn">
+            <span class="chirpui-pulsing-btn__ring" aria-hidden="true"></span>
+            {{ c.name }}
+          </button>
+        </form>
+        {% end %}
+      </div>
+    </div>
+    {% end %}
+  </div>
+
+  <div class="demo-quiz-lb-preview">
+    <h3 class="chirpui-font-sm" style="margin:0 0 0.5rem">Leaderboard snapshot</h3>
+    {% call surface(variant="elevated", padding="md") %}
+    {% if leaderboard_preview %}
+    <div class="demo-quiz-lb demo-quiz-lb--compact" role="table">
+      {% for row in leaderboard_preview %}
+      <div class="demo-quiz-lb__row">
+        <div class="demo-quiz-lb__rank">{{ badge("#" ~ row.rank, variant="accent", fill="subtle") }}</div>
+        <div class="demo-quiz-lb__name">{{ row.display_name }}</div>
+        <div class="demo-quiz-lb__score">{{ number_ticker(row.best_score, variant="mono", size="md") }}</div>
+        <div class="demo-quiz-lb__spark">{{ ascii_sparkline(values=row.accuracy_values, variant="muted") }}</div>
+      </div>
+      {% end %}
+    </div>
+    <p class="chirpui-font-sm" style="margin:0.75rem 0 0">
+      <a href="/quiz/leaderboard">Full leaderboard</a>
+    </p>
+    {% else %}
+    <p class="chirpui-text-muted chirpui-font-sm">No scores yet.</p>
+    {% end %}
+    {% end %}
+  </div>
+{% end %}
+{% end %}
+
+<script>
+document.addEventListener('alpine:init', () => {
+  Alpine.data('quizRound', () => ({
+    busy: false,
+  }));
+});
+</script>
+{% end %}
+{% end %}
+
+{# --- HTMX partials (OOB score strip + arena) --- #}
+
+{% block hx_answer %}
+<div id="quiz-score-strip" class="demo-quiz-score-bar" hx-swap-oob="true">
+  {% call split_flap_board(title="RUN", variant="amber", cls="demo-quiz-split-flap") %}
+    {{ split_flap_row(cells=[(score | string), "PTS", (streak | string), "STRK"]) }}
+  {% end %}
+  <div class="demo-quiz-streak-wrap">
+    {% if streak > 0 %}
+    {{ badge("x" ~ streak ~ " STREAK", variant="success", fill="subtle") }}
+    {% else %}
+    {{ badge("x0 STREAK", variant="muted", fill="subtle") }}
+    {% end %}
+  </div>
+  <div class="demo-quiz-progress-wrap">
+    {{ progress_bar(value=progress_value, max=10, label="Round " ~ round_n ~ " · max 10") }}
+  </div>
+</div>
+<div id="quiz-arena" class="demo-quiz-arena chirpui-fragment-island" hx-disinherit="hx-select hx-target hx-swap">
+  <div class="demo-quiz-reveal" x-data="{ on: true }">
+    <div class="demo-quiz-reveal__sprite">
+      {% call ascii_border(variant="rounded", glyph="?") %}
+      <img src="{{ answer_pokemon.id | sprite }}"
+           width="192" height="192" alt=""
+           class="demo-quiz-silhouette demo-quiz-revealed demo-quiz-reveal-entrance"
+           loading="lazy">
+      {% end %}
+    </div>
+    <div class="demo-quiz-feedback">
+      {% if last_correct %}
+      {{ neon_text("CORRECT!", color="green", animation="pulse", tag="p", cls="demo-quiz-neon") }}
+      {% else %}
+      {{ neon_text("WRONG!", color="red", animation="pulse", tag="p", cls="demo-quiz-neon") }}
+      {% end %}
+      <p class="chirpui-font-lg" style="text-transform:capitalize;margin:0.5rem 0"><strong>{{ answer_pokemon.name }}</strong></p>
+      <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.5rem">
+        {% for ty in answer_pokemon.types.split(",") %}
+        {{ badge(ty, color=ty, fill="subtle") }}
+        {% end %}
+      </div>
+      {% if last_correct %}
+      <p class="chirpui-text-muted chirpui-font-sm">+<strong>{{ points_earned }}</strong> points</p>
+      {% else %}
+      <p class="chirpui-text-muted chirpui-font-sm">Streak reset — try the next one!</p>
+      {% end %}
+    </div>
+    <form method="post" action="/quiz/next"
+          hx-post="/quiz/next" hx-target="#quiz-arena" hx-swap="outerHTML"
+          style="margin-top:1rem">
+      {{ csrf_field() }}
+      {{ shimmer_button("Next Pokémon", variant="primary", size="lg", type="submit", icon="→") }}
+    </form>
+  </div>
+</div>
+{% end %}
+
+{% block hx_next %}
+<div id="quiz-score-strip" class="demo-quiz-score-bar" hx-swap-oob="true">
+  {% call split_flap_board(title="RUN", variant="amber", cls="demo-quiz-split-flap") %}
+    {{ split_flap_row(cells=[(score | string), "PTS", (streak | string), "STRK"]) }}
+  {% end %}
+  <div class="demo-quiz-streak-wrap">
+    {% if streak > 0 %}
+    {{ badge("x" ~ streak ~ " STREAK", variant="success", fill="subtle") }}
+    {% else %}
+    {{ badge("x0 STREAK", variant="muted", fill="subtle") }}
+    {% end %}
+  </div>
+  <div class="demo-quiz-progress-wrap">
+    {{ progress_bar(value=progress_value, max=10, label="Round " ~ round_n ~ " · max 10") }}
+  </div>
+</div>
+<div id="quiz-arena" class="demo-quiz-arena chirpui-fragment-island" hx-disinherit="hx-select hx-target hx-swap">
+  <div x-data="{ busy: false }" class="demo-quiz-question">
+    <div class="demo-quiz-silhouette-wrap">
+      {% call ascii_border(variant="rounded", glyph="?") %}
+      <img src="{{ answer_pokemon.id | sprite }}"
+           width="192" height="192" alt="Silhouette"
+           class="demo-quiz-silhouette"
+           loading="lazy">
+      {% end %}
+    </div>
+    <div class="demo-quiz-choices">
+      {% for c in choices %}
+      <form method="post" action="/quiz/answer"
+            class="demo-quiz-choice-form"
+            hx-post="/quiz/answer" hx-target="#quiz-arena" hx-swap="outerHTML"
+            @submit="if (busy) { $event.preventDefault(); return }; busy = true">
+        {{ csrf_field() }}
+        <input type="hidden" name="choice_id" value="{{ c.id }}">
+        <button type="submit" class="chirpui-pulsing-btn chirpui-pulsing-btn--primary demo-quiz-choice-btn">
+          <span class="chirpui-pulsing-btn__ring" aria-hidden="true"></span>
+          {{ c.name }}
+        </button>
+      </form>
+      {% end %}
+    </div>
+  </div>
+</div>
+{% end %}

@@ -1,0 +1,100 @@
+{# target: body #}
+{% extends "chirpui/app_shell_layout.html" %}
+{% from "chirpui/layout.html" import container, stack, grid, cluster, section_header %}
+{% from "chirpui/surface.html" import surface %}
+{% from "chirpui/badge.html" import badge %}
+{% from "chirpui/button.html" import btn %}
+{% from "chirpui/sortable_list.html" import sortable_list, sortable_item %}
+{% from "chirpui/empty.html" import empty_state %}
+{% from "chirpui/sidebar.html" import sidebar, sidebar_link, sidebar_section %}
+{% from "chirpui/theme_toggle.html" import theme_toggle %}
+{% from "chirpui/gradient_text.html" import gradient_text %}
+{% from "chirpui/glow_card.html" import glow_card %}
+{% from "chirpui/border_beam.html" import border_beam %}
+{% from "chirpui/shimmer_button.html" import shimmer_button %}
+{% from "chirpui/pulsing_button.html" import pulsing_button %}
+{% from "chirpui/sparkle.html" import sparkle %}
+{% from "chirpui/tooltip.html" import tooltip %}
+{% from "chirpui/progress.html" import progress_bar %}
+{% from "chirpui/animated_counter.html" import animated_counter %}
+{% from "chirpui/number_ticker.html" import number_ticker %}
+{% from "chirpui/callout.html" import callout %}
+{% from "chirpui/typing_indicator.html" import typing_indicator %}
+{% from "chirpui/live_badge.html" import live_badge %}
+{% from "chirpui/status.html" import status_indicator %}
+{% from "chirpui/grain.html" import grain %}
+{% from "chirpui/spotlight_card.html" import spotlight_card %}
+{% from "chirpui/neon_text.html" import neon_text %}
+{% from "chirpui/meteor.html" import meteor %}
+{% from "chirpui/particle_bg.html" import particle_bg %}
+{% from "chirpui/aurora.html" import aurora %}
+{% from "chirpui/constellation.html" import constellation %}
+{% from "chirpui/holy_light.html" import holy_light %}
+{% from "chirpui/rune_field.html" import rune_field %}
+{% from "chirpui/symbol_rain.html" import symbol_rain %}
+{% from "chirpui/description_list.html" import description_list, description_item %}
+{% from "chirpui/ascii_vu_meter.html" import ascii_vu_meter, vu_meter_stack %}
+{% from "chirpui/ascii_fader.html" import ascii_fader, fader_bank %}
+{% from "chirpui/ascii_7seg.html" import ascii_7seg %}
+{% from "chirpui/ascii_split_flap.html" import split_flap, split_flap_board %}
+{% from "chirpui/ascii_knob.html" import ascii_knob %}
+{% from "chirpui/ascii_indicator.html" import indicator, indicator_row %}
+{% from "chirpui/ascii_border.html" import ascii_border %}
+{% from "chirpui/ascii_badge.html" import ascii_badge %}
+{% from "chirpui/ascii_sparkline.html" import ascii_sparkline %}
+{% from "chirpui/ascii_ticker.html" import ascii_ticker %}
+
+{% block title %}{{ title | default("Pokédex Demo") }}{% end %}
+
+{% block brand_link %}
+<a href="/"
+   class="chirpui-app-shell__brand"
+   hx-boost="true"
+   hx-target="#main"
+   hx-swap="outerHTML"
+   hx-select="#main">{% call sparkle(count=3, variant="gold") %}Pokédex Demo{% end %}</a>
+{% end %}
+
+{% block head_extra %}
+<link rel="icon" type="image/svg+xml" href="/demo-static/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=optional">
+<link rel="stylesheet" href="/demo-static/pokedex-theme.css">
+<link rel="stylesheet" href="/demo-static/demo.css">
+{% end %}
+
+{% block topbar_end %}
+<div class="demo-auth-cluster chirpui-cluster" style="gap:0.75rem;align-items:center">
+  {% if current_user().is_authenticated %}
+  <span class="chirpui-text-muted chirpui-font-sm">{{ current_user().name }}</span>
+  <form method="post" action="/logout" class="chirpui-form" style="display:inline" hx-boost="false">
+    {{ csrf_field() }}
+    {{ btn("Log out", variant="ghost", size="sm", type="submit") }}
+  </form>
+  {% else %}
+  {{ btn("Log in", variant="ghost", size="sm", href="/login") }}
+  {{ btn("Register", variant="secondary", size="sm", href="/register") }}
+  {% end %}
+  {{ theme_toggle() }}
+</div>
+{% end %}
+
+{% block sidebar %}
+{% call sidebar() %}
+  {% call sidebar_section("Explore") %}
+    {{ sidebar_link("/", "Pokédex", icon="grid", match="exact") }}
+    {{ sidebar_link("/team", "Team", icon="user", match="prefix") }}
+    {{ sidebar_link("/pokechat", "Pokechat", icon="chat", match="prefix") }}
+    {{ sidebar_link("/professor", "Professor", icon="spark", match="prefix") }}
+    {{ sidebar_link("/quiz", "Quiz", icon="spark", match="prefix") }}
+  {% end %}
+{% end %}
+{% end %}
+
+{% block content %}
+<div class="demo-page">
+  {% block page_body %}{% end %}
+</div>
+<div id="party-toast" class="demo-party-toast-slot" hx-disinherit="*"></div>
+{% end %}
