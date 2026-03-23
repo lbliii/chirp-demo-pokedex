@@ -1,0 +1,365 @@
+{% extends "_layout.html" %}
+{% from "chirpui/badge.html" import badge %}
+{% from "chirpui/layout.html" import stack, grid, block, cluster, frame %}
+{% from "chirpui/tooltip.html" import tooltip %}
+{% from "chirpui/sidebar.html" import shell_boosted_link %}
+
+{% block title %}{{ detail.name }} · Pokédex{% end %}
+
+{% block page_body %}
+{% set primary_type = detail.types.split(",")[0] %}
+{% set type_hex = primary_type | type_color %}
+{% set effect_name = primary_type | type_effect %}
+
+{% call stack(gap="lg") %}
+
+{# ═══════════════════════════════════════════════════════════════════════════
+   NAV ROW
+   ═══════════════════════════════════════════════════════════════════════════ #}
+{% call grid(gap="sm", cls="demo-detail-nav-bar") %}
+  {% call shell_boosted_link(href="/", cls="chirpui-btn chirpui-btn--ghost chirpui-btn--sm") %}
+  &larr; All Pokémon
+  {% end %}
+  <span class="demo-detail-nav-spacer" aria-hidden="true"></span>
+  {% call cluster(gap="sm", cls="demo-detail-nav-actions") %}
+    {% if prev_id %}
+    {% call shell_boosted_link(href="/pokemon/" ~ prev_id, cls="chirpui-btn chirpui-btn--secondary chirpui-btn--sm") %}
+    &larr; #{{ prev_id }}
+    {% end %}
+    {% end %}
+    {% if next_id %}
+    {% call shell_boosted_link(href="/pokemon/" ~ next_id, cls="chirpui-btn chirpui-btn--secondary chirpui-btn--sm") %}
+    #{{ next_id }} &rarr;
+    {% end %}
+    {% end %}
+  {% end %}
+{% end %}
+
+{# ═══════════════════════════════════════════════════════════════════════════
+   HERO — chirp-ui frame(variant="hero"); type gradient on demo-hero-type-bg
+   ═══════════════════════════════════════════════════════════════════════════ #}
+{% call surface(variant="muted", cls="demo-hero-surface") %}
+<div class="demo-hero-type-bg" style="--type-hex: {{ type_hex }}">
+{% call frame(variant="hero", gap="lg", cls="demo-hero-frame") %}
+
+  <div class="demo-hero-artwork-col">
+    {% call spotlight_card(variant="accent" if detail.legendary else "") %}
+    <div class="demo-hero-artwork-inner">
+      {% if effect_name == "meteor" %}
+      {% call meteor(count=5, variant="accent") %}
+      {% call grain(variant="subtle") %}
+      <img src="{{ detail.id | sprite_art }}" alt="{{ detail.name }}"
+           width="300" height="300" class="demo-detail-artwork" loading="eager">
+      {% end %}
+      {% end %}
+      {% elif effect_name == "particle_bg" %}
+      {% call particle_bg(count=10, variant="accent") %}
+      {% call grain(variant="subtle") %}
+      <img src="{{ detail.id | sprite_art }}" alt="{{ detail.name }}"
+           width="300" height="300" class="demo-detail-artwork" loading="eager">
+      {% end %}
+      {% end %}
+      {% elif effect_name == "holy_light" %}
+      {% call holy_light(variant="gold") %}
+      {% call grain(variant="subtle") %}
+      <img src="{{ detail.id | sprite_art }}" alt="{{ detail.name }}"
+           width="300" height="300" class="demo-detail-artwork" loading="eager">
+      {% end %}
+      {% end %}
+      {% elif effect_name == "aurora" %}
+      {% call aurora(variant="intense") %}
+      {% call grain(variant="subtle") %}
+      <img src="{{ detail.id | sprite_art }}" alt="{{ detail.name }}"
+           width="300" height="300" class="demo-detail-artwork" loading="eager">
+      {% end %}
+      {% end %}
+      {% elif effect_name == "rune_field" %}
+      {% call rune_field(variant="arcane") %}
+      {% call grain(variant="subtle") %}
+      <img src="{{ detail.id | sprite_art }}" alt="{{ detail.name }}"
+           width="300" height="300" class="demo-detail-artwork" loading="eager">
+      {% end %}
+      {% end %}
+      {% elif effect_name == "symbol_rain" %}
+      {% call symbol_rain(count=5, variant="gold") %}
+      {% call grain(variant="subtle") %}
+      <img src="{{ detail.id | sprite_art }}" alt="{{ detail.name }}"
+           width="300" height="300" class="demo-detail-artwork" loading="eager">
+      {% end %}
+      {% end %}
+      {% else %}
+      {% call constellation(variant="warm") %}
+      {% call grain(variant="subtle") %}
+      <img src="{{ detail.id | sprite_art }}" alt="{{ detail.name }}"
+           width="300" height="300" class="demo-detail-artwork" loading="eager">
+      {% end %}
+      {% end %}
+      {% end %}
+    </div>
+    {% end %}
+  </div>
+
+  <div class="demo-hero-identity-col">
+    {% call stack(gap="lg") %}
+
+      <h1 class="demo-hero-pokemon-name">
+        {{ gradient_text(detail.name, animated=true, tag="span") }}
+      </h1>
+
+      {% if detail.genus %}
+      <p class="chirpui-text-muted chirpui-font-base demo-hero-identity__p">{{ typewriter(detail.genus, speed="slow", tag="span") }}</p>
+      {% end %}
+
+      {% call split_flap_board(title="National Dex", variant="amber") %}
+        {{ split_flap("#" ~ (detail.id | zpad(4)), variant="amber", animate=true) }}
+      {% end %}
+
+      {% call grid(cols=2, gap="md") %}
+        {% call split_flap_board(title="Height", variant="amber") %}
+          {{ split_flap(height_label, variant="amber", animate=false) }}
+        {% end %}
+        {% call split_flap_board(title="Weight", variant="amber") %}
+          {{ split_flap(weight_label, variant="amber", animate=false) }}
+        {% end %}
+      {% end %}
+
+      {% call cluster(gap="sm") %}
+        {% for ty in detail.types.split(",") %}
+        {{ badge(ty, color=ty, fill="subtle", cls="demo-detail-type-badge") }}
+        {% endfor %}
+      {% end %}
+
+      {{ ascii_7seg("GEN " ~ detail.generation, label="Generation", variant="accent") }}
+
+      {% call cluster(gap="sm") %}
+        {% if detail.legendary %}
+        {% call sparkle(count=5, variant="gold") %}
+          {{ neon_text("LEGENDARY", color="cyan", animation="pulse") }}
+        {% end %}
+        {% end %}
+        {% if detail.is_mythical %}
+        {{ status_indicator(label="Mythical", variant="accent", pulse=true) }}
+        {% end %}
+        {% if detail.is_baby %}
+        {{ status_indicator(label="Baby", variant="warning", pulse=false) }}
+        {% end %}
+      {% end %}
+
+    {% end %}
+  </div>
+
+{% end %}
+</div>
+{% end %}
+
+{# Party / team controls: route shell_actions (see app.py) — kind=form + HTMX OOB #}
+
+{# ═══════════════════════════════════════════════════════════════════════════
+   STATS BENTO — grid(preset="bento-211") + block spans (see chirp-ui LAYOUT-OVERFLOW.md)
+   ═══════════════════════════════════════════════════════════════════════════ #}
+{% call grid(gap="md", preset="bento-211") %}
+{% call block(span=2) %}
+    {% call surface(variant="muted") %}
+    {% call ascii_border(variant="double") %}
+    {% call vu_meter_stack(title="BASE STATS") %}
+      {% for label, val in stats %}
+      {{ ascii_vu_meter(label=label, value=val, width=20, peak=(val >= 100)) }}
+      {% endfor %}
+    {% end %}
+    {% end %}
+    {% end %}
+{% end %}
+
+{% call block() %}
+    {% call glow_card(variant="accent") %}
+    <div class="demo-abilities-card">
+      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Abilities</h3>
+      {% call cluster(gap="sm") %}
+        {% for aname, hidden in abilities %}
+        {% call tooltip("Hidden ability" if hidden else "Standard ability") %}
+          {{ badge(aname, color=primary_type, fill="solid" if hidden else "subtle", cls="demo-ability-badge") }}
+        {% end %}
+        {% end %}
+        {% if not abilities %}
+        <span class="chirpui-text-muted chirpui-font-sm">Run <code>scripts/enrich_pokemon.py</code> to load abilities.</span>
+        {% end %}
+      {% end %}
+    </div>
+    {% end %}
+{% end %}
+
+{% call block(span="full") %}
+    {% call border_beam(variant="accent") %}
+    <div class="demo-bst-card">
+      {{ ascii_7seg(total_bst | string, label="Base Stat Total", variant="accent") }}
+      {{ animated_counter(total_bst, label="Total BST", variant="mono") }}
+      {% call stack(gap="xs") %}
+        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Distribution</span>
+        {{ ascii_sparkline(values=[detail.hp, detail.attack, detail.defense, detail.sp_attack, detail.sp_defense, detail.speed], variant="gradient") }}
+      {% end %}
+    </div>
+    {% end %}
+{% end %}
+{% end %}
+
+{# ═══════════════════════════════════════════════════════════════════════════
+   POKEDEX ENTRY + EVOLUTION — one row on wide viewports (no empty 2/3 width)
+   ═══════════════════════════════════════════════════════════════════════════ #}
+{% set flavor_evo_sections = (1 if flavor else 0) + (1 if evolution_display else 0) %}
+{% if flavor_evo_sections > 0 %}
+{% set flavor_evo_grid_cls = "demo-detail-flavor-evo-grid" ~ (" demo-detail-flavor-evo-grid--single" if flavor_evo_sections == 1 else "") %}
+{% call grid(gap="md", cls=flavor_evo_grid_cls) %}
+  {% if flavor %}
+  {% call block(cls="demo-detail-flavor-evo-cell") %}
+  {% call callout(variant="neutral", title="Pokédex Entry", icon="book") %}
+    <p class="chirpui-prose chirpui-prose-sm demo-pokedex-flavor">{{ flavor }}</p>
+  {% end %}
+  {% end %}
+  {% end %}
+
+  {% if evolution_display %}
+  {% call block(cls="demo-detail-flavor-evo-cell") %}
+  {% call surface(variant="muted", cls="demo-evo-surface") %}
+  {% call ascii_border(variant="rounded") %}
+  <div class="demo-evo-section">
+    {% call stack(gap="md") %}
+    <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Evolution</h3>
+    {{ ascii_stepper(steps=evo_labels, current=evo_step, variant="accent") }}
+    {% call cluster(gap="lg", cls="demo-evo-sprites") %}
+      {% for row in evolution_display %}
+      {% call shell_boosted_link(href="/pokemon/" ~ row.id, cls="demo-evo-sprite-item") %}
+        <img src="{{ row.id | sprite }}" alt="{{ row.label }}" width="48" height="48" loading="lazy">
+        <span class="demo-evo-trigger">{{ row.trigger or "—" }}</span>
+      {% end %}
+      {% endfor %}
+    {% end %}
+    {% end %}
+  </div>
+  {% end %}
+  {% end %}
+  {% end %}
+  {% end %}
+{% end %}
+{% end %}
+
+{# ═══════════════════════════════════════════════════════════════════════════
+   PROFILE BENTO — grid(preset="thirds")
+   ═══════════════════════════════════════════════════════════════════════════ #}
+{% call grid(gap="md", preset="thirds", items="start") %}
+{% call block() %}
+    {% call surface(variant="muted") %}
+    <div class="demo-profile-card">
+      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Biology</h3>
+      {{ description_list(variant="horizontal", compact=true, divided=true, items=biology_items) }}
+    </div>
+    {% end %}
+{% end %}
+
+{% call block() %}
+    {% call surface(variant="muted") %}
+    <div class="demo-breed-card">
+      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Catch &amp; Breed</h3>
+      {{ ascii_progress(value=catch_pct, label="Catch Rate (vs 255)", variant="accent") }}
+      {% if show_gender_donut %}
+      {% call cluster(gap="md") %}
+        {{ donut(value=female_pct, max=100, label=gender_label, variant="gold") }}
+        <span class="chirpui-font-xs chirpui-text-muted">Gender ratio</span>
+      {% end %}
+      {% elif genderless_flag %}
+      <p class="chirpui-text-muted chirpui-font-sm">Genderless</p>
+      {% else %}
+      <p class="chirpui-text-muted chirpui-font-sm">—</p>
+      {% end %}
+      {% call cluster(gap="xs") %}
+        {% for g in egg_labels %}
+        {{ badge(g, color="muted", fill="subtle") }}
+        {% endfor %}
+        {% if not egg_labels %}
+        <span class="chirpui-text-muted chirpui-font-sm">—</span>
+        {% end %}
+      {% end %}
+      <p class="demo-breed-line"><strong>Hatch steps:</strong> {{ hatch_steps }}</p>
+      <p class="demo-breed-line"><strong>Growth:</strong> {{ growth_label }}</p>
+      <p class="demo-breed-line"><strong>Base happiness:</strong> {{ happy_label }}</p>
+    </div>
+    {% end %}
+{% end %}
+
+{% call block() %}
+    {% call surface(variant="muted") %}
+    {% call ascii_border(variant="rounded") %}
+    <div class="demo-type-matchup-card">
+      <h3 class="chirpui-font-xs chirpui-text-muted demo-label-overline demo-label-overline--section">Type matchups</h3>
+      {% call stack(gap="md") %}
+      <div class="demo-type-matchup-block">
+        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Weak to</span>
+        {% call cluster(gap="sm") %}
+          {% for label in matchups.weak %}
+          {% set slug = label | matchup_type_slug %}
+          {% set tc = slug | type_color %}
+          {% call tooltip(label | matchup_tooltip("weak")) %}
+          <span class="demo-type-matchup-led" style="--demo-type-led: {{ tc }}" aria-label="{{ label }}">
+            <span class="chirpui-ascii-vu__track">
+              <span class="chirpui-ascii-vu__bracket" aria-hidden="true">▐</span>
+              <span class="chirpui-ascii-vu__cell demo-type-matchup-led__cell" aria-hidden="true">█</span>
+              <span class="chirpui-ascii-vu__bracket" aria-hidden="true">▌</span>
+            </span>
+          </span>
+          {% end %}
+          {% endfor %}
+          {% if not matchups.weak %}
+          {{ badge("—", variant="muted") }}
+          {% end %}
+        {% end %}
+      </div>
+      <div class="demo-type-matchup-block">
+        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Resists</span>
+        {% call cluster(gap="sm") %}
+          {% for label in matchups.resist %}
+          {% set slug = label | matchup_type_slug %}
+          {% set tc = slug | type_color %}
+          {% call tooltip(label | matchup_tooltip("resist")) %}
+          <span class="demo-type-matchup-led" style="--demo-type-led: {{ tc }}" aria-label="{{ label }}">
+            <span class="chirpui-ascii-vu__track">
+              <span class="chirpui-ascii-vu__bracket" aria-hidden="true">▐</span>
+              <span class="chirpui-ascii-vu__cell demo-type-matchup-led__cell" aria-hidden="true">█</span>
+              <span class="chirpui-ascii-vu__bracket" aria-hidden="true">▌</span>
+            </span>
+          </span>
+          {% end %}
+          {% endfor %}
+          {% if not matchups.resist %}
+          {{ badge("—", variant="muted") }}
+          {% end %}
+        {% end %}
+      </div>
+      <div class="demo-type-matchup-block">
+        <span class="chirpui-font-xs chirpui-text-muted demo-label-overline">Immune</span>
+        {% call cluster(gap="sm") %}
+          {% for label in matchups.immune %}
+          {% set slug = label | matchup_type_slug %}
+          {% set tc = slug | type_color %}
+          {% call tooltip(label | matchup_tooltip("immune")) %}
+          <span class="demo-type-matchup-led" style="--demo-type-led: {{ tc }}" aria-label="{{ label }}">
+            <span class="chirpui-ascii-vu__track">
+              <span class="chirpui-ascii-vu__bracket" aria-hidden="true">▐</span>
+              <span class="chirpui-ascii-vu__cell demo-type-matchup-led__cell" aria-hidden="true">█</span>
+              <span class="chirpui-ascii-vu__bracket" aria-hidden="true">▌</span>
+            </span>
+          </span>
+          {% end %}
+          {% endfor %}
+          {% if not matchups.immune %}
+          {{ badge("—", variant="muted") }}
+          {% end %}
+        {% end %}
+      </div>
+      {% end %}
+    </div>
+    {% end %}
+    {% end %}
+{% end %}
+{% end %}
+
+{% end %}
+{% end %}

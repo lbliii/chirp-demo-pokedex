@@ -7,8 +7,9 @@
    View Transitions — custom page-content animations.
    chirpui-transitions.css handles @view-transition, #main naming, and root
    suppression. We only override the default crossfade with a subtle slide.
-   During HTMX outerHTML swaps two #main elements co-exist briefly; strip the
-   VT name from the outgoing one so the browser doesn't reject the transition.
+   During HTMX swaps, two #main elements can briefly co-exist if a response
+   nests another <main>; strip the VT name from the outgoing one so the browser
+   doesn't reject the transition.
    -------------------------------------------------------------------------- */
 #main.htmx-swapping {
   view-transition-name: none;
@@ -43,16 +44,15 @@ body {
   padding-block: 1.25rem 2rem;
 }
 
-/* --------------------------------------------------------------------------
-   Hero header for index page
-   -------------------------------------------------------------------------- */
-.demo-hero-header {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
+/* Legacy safety: outerHTML + #main swaps nested a second <main> inside #main.
+   Flatten so only the outer shell main is the scroll container. */
+.chirpui-app-shell__main > main.chirpui-app-shell__main {
+  display: contents;
 }
 
+/* --------------------------------------------------------------------------
+   Hero header for index / professor — layout via chirpui cluster()
+   -------------------------------------------------------------------------- */
 .demo-hero-title {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 800;
@@ -60,18 +60,9 @@ body {
   line-height: 1.1;
 }
 
-.demo-hero-counter {
-  display: flex;
-  align-items: baseline;
-}
-
-.demo-species-counter {
-  font-size: 0.9rem;
-  color: var(--chirpui-text-muted);
-}
-
 /* --------------------------------------------------------------------------
-   Pokemon grid cards — gradient backgrounds + hover animations
+   Pokemon grid cards — gradient + hover; chrome uses ChirpUI semantic tokens.
+   Surface: chirpui-surface--* on the card (inline gradient overrides --default bg).
    -------------------------------------------------------------------------- */
 .demo-card-link {
   text-decoration: none;
@@ -86,18 +77,16 @@ body {
   padding: 1rem 1rem 0.85rem;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  display: flex;
-  flex-direction: column;
+  border: 1px solid var(--chirpui-border-subtle, var(--chirpui-border));
+}
+
+.demo-pokemon-card.chirpui-stack {
   align-items: center;
-  gap: 0.5rem;
 }
 
 .demo-pokemon-card:hover {
   transform: translateY(-6px);
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: var(--chirpui-card-hover-shadow, var(--chirpui-elevation-card-hover));
 }
 
 .demo-pokemon-card__ghost-id {
@@ -107,7 +96,7 @@ body {
   transform: translate(-50%, -65%);
   font-size: 4.5rem;
   font-weight: 900;
-  color: rgba(255, 255, 255, 0.04);
+  color: color-mix(in srgb, var(--chirpui-text) 6%, transparent);
   line-height: 1;
   pointer-events: none;
   user-select: none;
@@ -119,7 +108,7 @@ body {
   width: 80px;
   height: 80px;
   image-rendering: pixelated;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--chirpui-text) 35%, transparent));
   transition: transform 0.25s ease;
   z-index: 1;
   flex-shrink: 0;
@@ -129,34 +118,30 @@ body {
   transform: scale(1.15) translateY(-3px);
 }
 
+.demo-pokemon-card__body.chirpui-stack {
+  align-items: center;
+  width: 100%;
+}
+
 .demo-pokemon-card__body {
   position: relative;
   z-index: 2;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
 }
 
 .demo-pokemon-card__name {
   font-size: 1rem;
   font-weight: 700;
   text-transform: capitalize;
-}
-
-.demo-pokemon-card__types {
-  display: flex;
-  gap: 0.35rem;
+  color: var(--chirpui-text);
 }
 
 .demo-pokemon-card__stats {
-  display: flex;
   justify-content: space-around;
+  flex-wrap: nowrap;
   width: 100%;
   font-size: 0.75rem;
   padding-top: 0.4rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--chirpui-border-subtle, var(--chirpui-border));
   margin-top: 0.15rem;
 }
 
@@ -168,7 +153,6 @@ body {
 }
 
 .demo-pokemon-card__stat-label {
-  color: rgba(255, 255, 255, 0.45);
   font-size: 0.65rem;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -177,6 +161,7 @@ body {
 .demo-pokemon-card__stat-val {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  color: var(--chirpui-text);
 }
 
 /* Card wrapper — holds the link + party form in valid HTML */
@@ -192,39 +177,38 @@ body {
   margin: 0;
 }
 
-.demo-card-party-btn {
+/* Icon-only ghost btn — ChirpUI btn + compact circular hit target */
+.demo-card-party-btn.chirpui-btn {
   width: 26px;
   height: 26px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.35);
-  font-size: 1rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease,
-    transform 0.15s ease;
-  display: grid;
-  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
   padding: 0;
-  font-family: inherit;
+  border-radius: 50%;
+  line-height: 1;
 }
 
-.demo-card-wrap:hover .demo-card-party-btn {
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.7);
-  border-color: rgba(255, 255, 255, 0.15);
+.demo-card-party-btn.chirpui-btn .chirpui-btn__label {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
-.demo-card-party-btn:hover {
-  background: var(--chirpui-accent, #e53935) !important;
-  color: #fff !important;
-  border-color: transparent !important;
-  transform: scale(1.15);
+/* Avoid global btn lift on this overlay control; keep scale feedback */
+@media (prefers-reduced-motion: no-preference) {
+  .demo-card-party-btn.chirpui-btn:hover:not(:disabled) {
+    transform: scale(1.12);
+    box-shadow: none;
+  }
+
+  .demo-card-party-btn.chirpui-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
 }
 
-.demo-card-party-btn:active {
-  transform: scale(0.95);
+.demo-card-party-btn.chirpui-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--chirpui-accent) 22%, var(--chirpui-bg-subtle)) !important;
+  border-color: var(--chirpui-accent) !important;
+  color: var(--chirpui-accent) !important;
 }
 
 /* ChirpUI badge sizing in grid + team */
@@ -241,11 +225,11 @@ body {
   text-transform: uppercase;
 }
 
-/* Legendary shimmer badge */
+/* Legendary shimmer badge — gold fill; text darkened from semantic body color */
 .demo-legendary-badge {
   display: inline-block;
   background: linear-gradient(135deg, #f8d030, #f08030);
-  color: #333;
+  color: color-mix(in srgb, var(--chirpui-text) 88%, black);
   font-size: 0.65rem;
   font-weight: 700;
   padding: 0.15rem 0.5rem;
@@ -254,38 +238,43 @@ body {
   letter-spacing: 0.02em;
   vertical-align: middle;
   margin-left: 0.4rem;
-  box-shadow: 0 1px 4px rgba(240, 128, 48, 0.3);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--chirpui-warning) 35%, transparent);
 }
 
 /* --------------------------------------------------------------------------
    Detail page — Pokédex Terminal bento layout
    -------------------------------------------------------------------------- */
-.demo-detail-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.demo-detail-nav-bar.chirpui-grid {
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
 }
 
-/* Hero strip — two-column artwork + identity */
+.demo-detail-nav-spacer {
+  min-width: 0;
+}
+
+/* Hero — type-tinted shell + chirp-ui frame() for columns (see demo-hero-type-bg, demo-hero-frame) */
 .demo-hero-surface {
   border-radius: var(--chirpui-radius-lg, 1rem);
   overflow: hidden;
 }
 
-.demo-hero-strip {
-  display: grid;
-  grid-template-columns: minmax(260px, 1fr) 1fr;
-  gap: 2rem;
+.demo-hero-type-bg {
   padding: 2rem;
   background: linear-gradient(135deg, color-mix(in srgb, var(--type-hex) 15%, transparent), transparent 60%);
+  /* Match prior Pokémon hero split; frame() defaults inherit --chirpui-frame-hero-columns */
+  --chirpui-frame-hero-columns: minmax(min(260px, 100%), 1fr) minmax(0, 1.2fr);
 }
 
 @media (max-width: 48rem) {
-  .demo-hero-strip {
-    grid-template-columns: 1fr;
+  .demo-hero-type-bg .demo-hero-frame.chirpui-frame--hero {
     justify-items: center;
     text-align: center;
+  }
+
+  .demo-hero-identity-col .chirpui-stack {
+    align-items: center;
   }
 }
 
@@ -319,13 +308,14 @@ body {
 
 .demo-hero-identity-col {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
 }
 
-.demo-hero-identity {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+.demo-hero-identity-col > .chirpui-stack {
+  width: 100%;
 }
 
 .demo-hero-pokemon-name {
@@ -337,11 +327,134 @@ body {
   margin: 0;
 }
 
-.demo-hero-types {
-  display: flex;
+.demo-hero-identity__p {
+  margin: 0;
+}
+
+.demo-pokedex-flavor {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* Pokédex flavor + evolution share one row — avoids a full-width evolution card with empty space */
+.demo-detail-flavor-evo-grid.chirpui-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: stretch;
+}
+
+.demo-detail-flavor-evo-grid.demo-detail-flavor-evo-grid--single.chirpui-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.demo-detail-flavor-evo-grid .demo-detail-flavor-evo-cell {
+  min-width: 0;
+}
+
+.demo-detail-flavor-evo-grid .demo-evo-surface,
+.demo-detail-flavor-evo-grid .chirpui-callout {
+  height: 100%;
+}
+
+@media (max-width: 52rem) {
+  .demo-detail-flavor-evo-grid.chirpui-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .demo-detail-flavor-evo-grid .demo-evo-sprites {
+    justify-content: center;
+  }
+}
+
+/* Overline labels — use with chirpui-font-xs chirpui-text-muted */
+.demo-label-overline {
+  display: block;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 0.35rem;
+}
+
+.demo-label-overline--section {
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.demo-abilities-card {
+  padding: 1rem;
+}
+
+.demo-evo-section {
+  padding: 1rem;
+}
+
+/* Evolution sprites: start-aligned in wide two-column row; centered if only evo/flavor or narrow viewport */
+.demo-detail-flavor-evo-grid:not(.demo-detail-flavor-evo-grid--single) .demo-evo-sprites {
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 0.5rem;
+}
+
+.demo-detail-flavor-evo-grid--single .demo-evo-sprites {
+  justify-content: center;
+}
+
+.demo-evo-sprite-item {
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: inherit;
+  max-width: 7rem;
+  text-align: center;
+}
+
+.demo-evo-trigger {
+  font-size: 0.7rem;
+  color: var(--chirpui-text-muted, #94a3b8);
+  line-height: 1.25;
+}
+
+.demo-breed-card {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.demo-breed-line {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.demo-type-matchup-card {
+  padding: 1rem;
+  min-width: 0;
+  /* Long matchup sentences; ChirpUI default is min(16rem, 85vw) */
+  --chirpui-tooltip-max-width: min(28rem, 92vw);
+}
+
+.demo-type-matchup-block {
+  min-width: 0;
+}
+
+/* Same markup as ascii_vu_meter (▐█░…▌): one lit cell per type, type-colored.
+   Do not use chirpui-ascii-vu__cell--filled (that’s meter “on” green). */
+.demo-type-matchup-led {
+  display: inline-flex;
+  vertical-align: middle;
+  line-height: 1;
+  cursor: default;
+}
+
+.demo-type-matchup-led .chirpui-ascii-vu__track {
+  font-family: var(--chirpui-font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+}
+
+.demo-type-matchup-led .chirpui-ascii-vu__cell.demo-type-matchup-led__cell {
+  color: var(--demo-type-led, var(--chirpui-accent));
+  opacity: 1;
+  text-shadow: 0 0 2px currentColor;
 }
 
 .demo-detail-type-badge {
@@ -351,49 +464,7 @@ body {
   letter-spacing: 0.03em;
 }
 
-/* Bento grid */
-.demo-bento-grid {
-  display: grid;
-  gap: 1rem;
-}
-
-.demo-bento-grid--stats {
-  grid-template-columns: 2fr 1fr 1fr;
-}
-
-.demo-bento-grid--meta {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-@media (max-width: 64rem) {
-  .demo-bento-grid--stats {
-    grid-template-columns: 1fr 1fr;
-  }
-  .demo-bento-grid--stats .demo-bento-item--span-2 {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 48rem) {
-  .demo-bento-grid--stats,
-  .demo-bento-grid--meta {
-    grid-template-columns: 1fr;
-  }
-}
-
-.demo-bento-item {
-  min-width: 0;
-}
-
-.demo-bento-item--span-2 {
-  grid-column: span 2;
-}
-
-@media (max-width: 48rem) {
-  .demo-bento-item--span-2 {
-    grid-column: span 1;
-  }
-}
+/* Pokémon detail bentos: use grid(preset="bento-211" | "thirds") in templates — tracks live in chirpui.css as .chirpui-grid--preset-*. */
 
 /* BST card internals */
 .demo-bst-card {
@@ -402,30 +473,6 @@ body {
   gap: 1.25rem;
   padding: 1.25rem;
   align-items: center;
-}
-
-.demo-bst-sparkline-wrap {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.demo-bst-sparkline-label {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--chirpui-text-muted, #94a3b8);
-}
-
-/* Section titles inside bento cards */
-.demo-section-title {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--chirpui-text-muted, #94a3b8);
-  margin: 0 0 0.75rem;
 }
 
 /* Profile card */
@@ -463,7 +510,23 @@ body {
   gap: 0.5rem;
 }
 
-/* Action strip */
+/* Pokémon detail: action_strip (chirpui) after hero */
+.demo-detail-action-strip {
+  margin-top: 0.25rem;
+}
+
+.demo-detail-action-strip .chirpui-action-strip__inner {
+  justify-content: flex-start;
+}
+
+.demo-detail-primary-actions {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+/* Legacy class — kept for any other pages using plain flex row */
 .demo-action-strip {
   display: flex;
   align-items: center;
@@ -553,30 +616,8 @@ body {
 
 /* --------------------------------------------------------------------------
    Pokechat — full-page Bravenet-style chatroom
+   Shell fill: chirpui-app-shell__main--fill + chirpui-page-fill + chat_layout(fill=true)
    -------------------------------------------------------------------------- */
-
-/* Override app-shell main when pokechat fills it.
-   Must become a flex column so children can use flex:1 instead of height:100%,
-   which breaks on HTMX innerHTML swap (grid track height is implicit). */
-.chirpui-app-shell__main:has(.pokechat-page) {
-  padding: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Page wrapper — fills the entire #main slot edge-to-edge */
-.pokechat-page {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.pokechat-page .chirpui-chat-layout {
-  flex: 1;
-  min-height: 0;
-}
 
 .pokechat-page .chirpui-chat-layout__main {
   background: var(--chirpui-surface-sunken, #0f172a);
@@ -584,11 +625,7 @@ body {
 }
 
 .pokechat-page .chirpui-chat-layout__messages {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
   position: relative;
-  overflow: hidden;
   padding: 0;
 }
 
@@ -892,6 +929,30 @@ body {
    htmx loading states
    -------------------------------------------------------------------------- */
 .htmx-request .demo-pokemon-card { opacity: 0.5; transition: opacity 0.15s; }
+
+/* --------------------------------------------------------------------------
+   Shell: Add to party — type gradient (vars set inline on the form)
+   -------------------------------------------------------------------------- */
+#chirp-shell-actions .chirpui-shell-action-form[style*="--demo-party-t1"] .chirpui-shimmer-btn--primary,
+#chirp-shell-actions .chirpui-shell-action-form[style*="--demo-party-t1"] .chirpui-pulsing-btn--primary {
+  border: none;
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+  background: linear-gradient(
+    135deg,
+    var(--demo-party-t1),
+    var(--demo-party-t2, var(--demo-party-t1))
+  );
+}
+
+#chirp-shell-actions .chirpui-shell-action-form[style*="--demo-party-t1"] .chirpui-shimmer-btn--primary:hover,
+#chirp-shell-actions .chirpui-shell-action-form[style*="--demo-party-t1"] .chirpui-pulsing-btn--primary:hover {
+  filter: brightness(1.08);
+}
+
+#chirp-shell-actions .chirpui-shell-action-form[style*="--demo-party-t1"] .chirpui-shimmer-btn__shimmer {
+  opacity: 0.35;
+}
 
 /* --------------------------------------------------------------------------
    Party toast
