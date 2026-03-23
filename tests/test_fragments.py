@@ -17,10 +17,10 @@ from helpers import cookie_from_headers, csrf_from_html, session_with_csrf
 
 
 class TestIndexBoostedNavigation:
-    """GET / under hx-boost returns a full page; client-side hx-select extracts #main.
+    """GET / under hx-boost returns a full page; hx-select extracts #page-content.
 
-    With hx-boost="true" on <main>, GET requests always return full pages.
-    The browser-side htmx library uses hx-select to extract just #main.
+    With hx-boost on the shell, GET requests return full pages; boosted nav uses
+    hx-select="#page-content" so swaps replace the inner region only (no nested <main>).
     These tests verify the response is valid for both plain and boosted GET.
     """
 
@@ -30,13 +30,16 @@ class TestIndexBoostedNavigation:
             assert r.status == 200
             assert "<html" in r.text.lower()
             assert 'id="main"' in r.text
+            assert 'id="page-content"' in r.text
+            assert r.text.count('id="main"') == 1
 
     async def test_boosted_get_returns_full_page_with_main(self, app) -> None:
-        """hx-boost GETs still return full page — client extracts #main."""
+        """hx-boost GETs still return full page — client extracts #page-content."""
         async with TestClient(app) as client:
             r = await client.fragment("/", target="main")
             assert r.status == 200
             assert 'id="main"' in r.text
+            assert 'id="page-content"' in r.text
 
     async def test_boosted_search_includes_results(self, app) -> None:
         async with TestClient(app) as client:
@@ -199,6 +202,15 @@ class TestChatPageFragments:
             assert r.status == 200
             assert "_csrf_token" in r.text
 
+    async def test_chat_composer_has_fragment_safe_attrs(self, app) -> None:
+        """Composer form overrides inherited hx-select and suppresses VT flash."""
+        async with TestClient(app) as client:
+            r = await client.get("/pokechat")
+            assert r.status == 200
+            assert 'hx-select="unset"' in r.text
+            assert "transition:false" in r.text
+            assert 'hx-swap="innerHTML transition:false"' in r.text
+
     async def test_chat_fragment_post_returns_composer(self, app) -> None:
         """POST to /pokechat/message returns a composer fragment, not a redirect."""
         async with TestClient(app) as client:
@@ -216,3 +228,12 @@ class TestChatPageFragments:
                 },
             )
             assert r.status == 200
+            assert "message" in r.text.lower() or "input" in r.text.lower()
+            assert 'name="message"' in r.text
+
+    async def test_chat_page_has_fill_marker(self, app) -> None:
+        """Chat page must include chirpui-page-fill for fill-mode sync."""
+        async with TestClient(app) as client:
+            r = await client.get("/pokechat")
+            assert r.status == 200
+            assert "chirpui-page-fill" in r.text
