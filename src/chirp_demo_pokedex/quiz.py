@@ -9,6 +9,16 @@ from dataclasses import dataclass
 
 from chirp_demo_pokedex.pokemon import Pokemon
 
+# Session keys — owned here, imported by app.py.
+QUIZ_ANSWER_ID = "quiz_answer_id"
+QUIZ_CHOICES = "quiz_choices"
+QUIZ_SCORE = "quiz_score"
+QUIZ_STREAK = "quiz_streak"
+QUIZ_ROUND = "quiz_round"
+QUIZ_LOCKED = "quiz_locked"
+QUIZ_LAST_CORRECT = "quiz_last_correct"
+QUIZ_POINTS_EARNED = "quiz_points_earned"
+
 
 @dataclass(frozen=True, slots=True)
 class QuizRound:
@@ -168,8 +178,9 @@ async def update_score(
         await db.execute(
             (
                 "INSERT INTO quiz_score (user_id, best_score, best_streak, games_played, "
-                "total_correct, total_answered, recent_json, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                "total_correct, total_answered, recent_json, updated_at, "
+                "last_session_score, last_session_streak) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
             ),
             user_id,
             session_score,
@@ -179,6 +190,8 @@ async def update_score(
             add_answered,
             json.dumps(recent),
             now,
+            session_score,
+            session_streak,
         )
         return ScoreSnapshot(
             session_score=session_score,
@@ -202,7 +215,8 @@ async def update_score(
         (
             "UPDATE quiz_score SET best_score = ?, best_streak = ?, "
             "games_played = games_played + 1, "
-            "total_correct = ?, total_answered = ?, recent_json = ?, updated_at = ? "
+            "total_correct = ?, total_answered = ?, recent_json = ?, updated_at = ?, "
+            "last_session_score = ?, last_session_streak = ? "
             "WHERE user_id = ?"
         ),
         new_best_score,
@@ -211,6 +225,8 @@ async def update_score(
         tot_a,
         json.dumps(recent),
         now,
+        session_score,
+        session_streak,
         user_id,
     )
 
@@ -222,6 +238,24 @@ async def update_score(
         total_correct=tot_c,
         total_answered=tot_a,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class _SessionStateRow:
+    last_session_score: int
+    last_session_streak: int
+
+
+async def restore_session_state(db, user_id: int) -> tuple[int, int]:
+    """Return (score, streak) from the last persisted session, or (0, 0)."""
+    row = await db.fetch_one(
+        _SessionStateRow,
+        "SELECT last_session_score, last_session_streak FROM quiz_score WHERE user_id = ?",
+        user_id,
+    )
+    if row is None:
+        return 0, 0
+    return row.last_session_score, row.last_session_streak
 
 
 async def leaderboard(db, limit: int = 10) -> list[LeaderRow]:

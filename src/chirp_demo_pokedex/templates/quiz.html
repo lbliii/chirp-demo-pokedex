@@ -136,6 +136,7 @@
         <form method="post" action="/quiz/answer"
               class="demo-quiz-choice-form"
               hx-post="/quiz/answer" hx-target="#quiz-arena" hx-swap="outerHTML"
+              hx-disabled-elt="find button"
               @submit="if (busy) { $event.preventDefault(); return }; busy = true">
           {{ csrf_field() }}
           <input type="hidden" name="choice_id" value="{{ c.id }}">

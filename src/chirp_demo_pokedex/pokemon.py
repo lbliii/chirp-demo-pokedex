@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import re
 from dataclasses import dataclass
 from urllib.parse import quote_plus
 
@@ -412,7 +411,16 @@ async def query_pokemon(
     return results, total, total_pages
 
 
-async def get_all_types(db) -> list[str]:
+_all_types_cache: list[str] | None = None
+
+
+async def cache_all_types(db) -> None:
+    """Populate the types cache at startup (types are static seed data)."""
+    global _all_types_cache
+    _all_types_cache = await _fetch_all_types(db)
+
+
+async def _fetch_all_types(db) -> list[str]:
     rows = await db.fetch(_TypeRow, "SELECT DISTINCT types FROM pokemon ORDER BY types")
     all_types: set[str] = set()
     for row in rows:
@@ -421,62 +429,9 @@ async def get_all_types(db) -> list[str]:
     return sorted(all_types)
 
 
-_TOKEN_RE = re.compile(r"\w+")
+async def get_all_types(db) -> list[str]:
+    if _all_types_cache is not None:
+        return _all_types_cache
+    return await _fetch_all_types(db)
 
 
-async def retrieve_for_rag(
-    db,
-    user_message: str,
-    *,
-    limit: int = 20,
-) -> tuple[list[Pokemon], str]:
-    """Cheap LIKE / token match retrieval for Professor RAG."""
-    q = (user_message or "").strip().lower()
-    if not q:
-        rows = await ALL_POKEMON.take(limit).fetch(db)
-        return rows, _format_rag_context(rows)
-
-    like_name = f"%{q}%"
-    tokens = [t for t in _TOKEN_RE.findall(q) if len(t) > 1][:8]
-    where_parts = ["lower(name) = ?", "lower(name) LIKE ?"]
-    params: list[object] = [q, like_name]
-    for tok in tokens:
-        where_parts.append("lower(types) LIKE ?")
-        params.append(f"%{tok}%")
-    sql = f"SELECT * FROM pokemon WHERE {' OR '.join(where_parts)} LIMIT ?"
-    params.append(limit * 4)
-
-    rows_raw = await db.fetch(Pokemon, sql, *params)
-    seen: set[int] = set()
-    ranked: list[Pokemon] = []
-    for p in rows_raw:
-        if p.id in seen:
-            continue
-        seen.add(p.id)
-        ranked.append(p)
-
-    def sort_key(p: Pokemon) -> tuple[int, int, int]:
-        name_l = p.name.lower()
-        exact = 0 if name_l == q else 1
-        substr = 0 if q in name_l else 1
-        return (exact, substr, p.id)
-
-    ranked.sort(key=sort_key)
-    ranked = ranked[:limit]
-
-    if not ranked:
-        fallback = await ALL_POKEMON.take(limit).fetch(db)
-        return fallback, _format_rag_context(fallback)
-
-    return ranked, _format_rag_context(ranked)
-
-
-def _format_rag_context(rows: list[Pokemon]) -> str:
-    lines = [
-        f"#{p.id} {p.name} | types: {p.types} | "
-        f"hp {p.hp} atk {p.attack} def {p.defense} "
-        f"spA {p.sp_attack} spD {p.sp_defense} spd {p.speed} | "
-        f"gen {p.generation} legendary {bool(p.legendary)}"
-        for p in rows
-    ]
-    return "\n".join(lines)

@@ -116,14 +116,27 @@
     {% block composer_only %}
       <span class="pokechat-composer__nick chirpui-font-mono chirpui-font-sm"
             style="color:{{ nick_color(nick) }}">&lt;{{ nick }}&gt;</span>
-      <input type="text"
-             name="message"
-             placeholder="Say something… (/help for commands)"
-             class="pokechat-composer__message chirpui-field__input"
-             maxlength="2000"
-             required
-             autocomplete="off"
-             x-ref="msgInput">
+      <div class="pokechat-composer__input-wrap" style="position:relative;flex:1">
+        <input type="text"
+               name="message"
+               placeholder="Say something… (/help for commands)"
+               class="pokechat-composer__message chirpui-field__input"
+               maxlength="2000"
+               required
+               autocomplete="off"
+               x-ref="msgInput"
+               @input="showCmdHints($event.target.value)"
+               @keydown.escape="cmdHints = []">
+        <div class="pokechat-cmd-hints" x-show="cmdHints.length > 0" x-cloak x-transition>
+          <template x-for="h in cmdHints" :key="h.cmd">
+            <button type="button" class="pokechat-cmd-hint"
+                    @click="$refs.msgInput.value = h.cmd + ' '; cmdHints = []; $refs.msgInput.focus()">
+              <span class="pokechat-cmd-hint__cmd chirpui-font-mono" x-text="h.cmd"></span>
+              <span class="pokechat-cmd-hint__desc chirpui-text-muted chirpui-font-sm" x-text="h.desc"></span>
+            </button>
+          </template>
+        </div>
+      </div>
       {{ btn("Send", variant="primary", type="submit", size="sm") }}
     {% end %}
     </div>
@@ -165,8 +178,17 @@ Alpine.safeData('pokechat', () => ({
   atBottom: true,
   soundEnabled: localStorage.getItem('pokechat-sound') === 'on',
   connected: true,
+  cmdHints: [],
   _audioCtx: null,
   _userGesture: false,
+  _cmds: [
+    { cmd: '/me', desc: 'emote action' },
+    { cmd: '/shrug', desc: '¯\\_(ツ)_/¯' },
+    { cmd: '/tableflip', desc: '(╯°□°)╯︵ ┻━┻' },
+    { cmd: '/unflip', desc: '┬─┬ノ( º _ ºノ)' },
+    { cmd: '/lenny', desc: '( ͡° ͜ʖ ͡°)' },
+    { cmd: '/help', desc: 'show all commands' },
+  ],
 
   init() {
     this.$nextTick(() => {
@@ -222,7 +244,14 @@ Alpine.safeData('pokechat', () => ({
     } catch (_) { /* audio not available */ }
   },
 
+  showCmdHints(val) {
+    if (!val.startsWith('/') || val.includes(' ')) { this.cmdHints = []; return; }
+    const q = val.toLowerCase();
+    this.cmdHints = this._cmds.filter(c => c.cmd.startsWith(q));
+  },
+
   onSubmit(ev) {
+    this.cmdHints = [];
     this._userGesture = true;
     const input = this.$refs.msgInput;
     if (!input) return;
