@@ -44,9 +44,22 @@ from chirp_demo_pokedex import chat as chat_mod
 from chirp_demo_pokedex import professor as prof_mod
 from chirp_demo_pokedex import quiz as quiz_mod
 from chirp_demo_pokedex import users as account
+from chirp_demo_pokedex.professor import PROFESSOR_PENDING
+from chirp_demo_pokedex.quiz import (
+    QUIZ_ANSWER_ID,
+    QUIZ_CHOICES,
+    QUIZ_LAST_CORRECT,
+    QUIZ_LOCKED,
+    QUIZ_POINTS_EARNED,
+    QUIZ_ROUND,
+    QUIZ_SCORE,
+    QUIZ_STREAK,
+)
+from chirp_demo_pokedex.users import TEAM_KEY
 from chirp_demo_pokedex.pokemon import (
     TYPE_COLORS,
     Pokemon,
+    cache_all_types,
     capture_rate_percent,
     flavor_display,
     format_height_dm,
@@ -76,17 +89,6 @@ STATIC_DIR = PACKAGE_DIR / "static"
 # Clears Pokémon detail shell controls on boosted navigation to non-detail routes.
 _CLEAR_SHELL_ACTIONS = ShellActions()
 
-TEAM_KEY = "team_party"
-PROFESSOR_PENDING = "professor_pending"
-
-QUIZ_ANSWER_ID = "quiz_answer_id"
-QUIZ_CHOICES = "quiz_choices"
-QUIZ_SCORE = "quiz_score"
-QUIZ_STREAK = "quiz_streak"
-QUIZ_ROUND = "quiz_round"
-QUIZ_LOCKED = "quiz_locked"
-QUIZ_LAST_CORRECT = "quiz_last_correct"
-QUIZ_POINTS_EARNED = "quiz_points_earned"
 
 _ollama_client: contextvars.ContextVar[httpx.AsyncClient | None] = contextvars.ContextVar(
     "ollama_client",
@@ -208,26 +210,12 @@ def _party_toast(message: str, variant: str = "success") -> Response:
     return Response(body=html).with_status(200).with_header("Content-Type", "text/html")
 
 
-def _normalize_party(raw: object) -> list[int | None]:
-    out: list[int | None] = [None] * 6
-    if not isinstance(raw, list):
-        return out
-    for i, x in enumerate(raw[:6]):
-        if x is None:
-            out[i] = None
-        elif isinstance(x, int) and x > 0:
-            out[i] = x
-        elif isinstance(x, str) and x.isdigit():
-            out[i] = int(x)
-    return out
-
-
 def _get_party() -> list[int | None]:
     try:
         sess = get_session()
     except LookupError:
         return [None] * 6
-    return _normalize_party(sess.get(TEAM_KEY))
+    return account.normalize_party(sess.get(TEAM_KEY))
 
 
 def _set_party(party: list[int | None]) -> None:
@@ -255,7 +243,7 @@ async def _hydrate_party_from_db_if_empty(app: App) -> None:
 
 
 async def _merge_roster_on_auth(app: App, user: account.AppUser, guest_party: object) -> None:
-    guest_norm = _normalize_party(guest_party) if isinstance(guest_party, list) else [None] * 6
+    guest_norm = account.normalize_party(guest_party) if isinstance(guest_party, list) else [None] * 6
     db_party = await account.load_roster_party(app.db, int(user.id))
     if db_party is not None and any(x is not None for x in db_party):
         _set_party(db_party)
@@ -315,6 +303,10 @@ def create_app() -> App:
             exclude=("/api/health",),
         )
     )
+
+    @app.on_worker_startup
+    async def _startup_cache() -> None:
+        await cache_all_types(app.db)
 
     @app.on_worker_startup
     async def _startup_ollama() -> None:
@@ -449,12 +441,20 @@ def create_app() -> App:
     async def _team_slots() -> list[dict[str, object]]:
         await _hydrate_party_from_db_if_empty(app)
         party = _get_party()
+        ids = [pid for pid in party if pid is not None]
+        if ids:
+            placeholders = ", ".join("?" for _ in ids)
+            rows = await app.db.fetch(
+                Pokemon,
+                f"SELECT * FROM pokemon WHERE id IN ({placeholders})",
+                *ids,
+            )
+            by_id = {p.id: p for p in rows}
+        else:
+            by_id = {}
         slots: list[dict[str, object]] = []
         for pid in party:
-            if pid is None:
-                slots.append({"empty": True})
-                continue
-            p = await Query(Pokemon, "pokemon").where("id = ?", pid).fetch_one(app.db)
+            p = by_id.get(pid) if pid is not None else None
             if p is None:
                 slots.append({"empty": True})
             else:
@@ -657,18 +657,7 @@ def create_app() -> App:
 
     @app.route("/team")
     async def team_page(request: Request) -> OOB | Template:
-        await _hydrate_party_from_db_if_empty(app)
-        slots: list[dict[str, object]] = []
-        party = _get_party()
-        for pid in party:
-            if pid is None:
-                slots.append({"empty": True})
-                continue
-            p = await Query(Pokemon, "pokemon").where("id = ?", pid).fetch_one(app.db)
-            if p is None:
-                slots.append({"empty": True})
-            else:
-                slots.append({"empty": False, "pokemon": p})
+        slots = await _team_slots()
         notice = (request.query.get("notice") or "").strip().lower()
         prefill = (request.query.get("prefill") or "").strip()
         if not prefill.isdigit():
@@ -763,6 +752,44 @@ def create_app() -> App:
             await _persist_party(app, party)
         return await _team_panel_fragment()
 
+    @app.route("/team/view/{trainer_name}")
+    async def team_public_view(trainer_name: str, request: Request) -> OOB | Template | tuple:
+        trainer = await account.fetch_user_by_display_name(app.db, trainer_name)
+        if trainer is None:
+            return ({"error": "Trainer not found", "status": 404}, 404)
+        roster = await account.load_roster_party(app.db, trainer.id)
+        party = roster if roster else [None] * 6
+        ids = [pid for pid in party if pid is not None]
+        if ids:
+            placeholders = ", ".join("?" for _ in ids)
+            rows = await app.db.fetch(
+                Pokemon,
+                f"SELECT * FROM pokemon WHERE id IN ({placeholders})",
+                *ids,
+            )
+            by_id = {p.id: p for p in rows}
+        else:
+            by_id = {}
+        slots: list[dict[str, object]] = []
+        for pid in party:
+            p = by_id.get(pid) if pid is not None else None
+            if p is None:
+                slots.append({"empty": True})
+            else:
+                slots.append({"empty": False, "pokemon": p})
+        filled = sum(1 for s in slots if not s.get("empty"))
+        return _template_with_shell_oob(
+            request,
+            shell_actions=_CLEAR_SHELL_ACTIONS,
+            template_name="team.html",
+            slots=slots,
+            notice="",
+            prefill="",
+            filled=filled,
+            error="",
+            view_trainer=trainer.display_name,
+        )
+
     def _require_chat_user() -> tuple[str, int]:
         """Return (nick, user_id) for the authenticated user, or raise Redirect."""
         u = get_user()
@@ -777,7 +804,6 @@ def create_app() -> App:
             return Redirect("/login?next=/pokechat")
         nick = u.name
         rows = await chat_mod.recent_messages(app.db, limit=100)
-        rows = list(reversed(rows))
         users = chat_mod.online_users()
         return _template_with_shell_oob(
             request,
@@ -817,10 +843,10 @@ def create_app() -> App:
         return Fragment("chat.html", "composer_only", nick=nick)
 
     @app.route("/pokechat/stream", referenced=True)
-    def pokechat_stream(_request: Request) -> EventStream | Redirect:
+    def pokechat_stream(_request: Request) -> EventStream | Response:
         u = get_user()
         if not u.is_authenticated:
-            return Redirect("/login?next=/pokechat")
+            return Response(body="", status=401)
         nick = u.name
 
         async def generate() -> object:
@@ -880,8 +906,17 @@ def create_app() -> App:
         rnd = await quiz_mod.pick_round(app.db)
         sess[QUIZ_ANSWER_ID] = rnd.answer_id
         sess[QUIZ_CHOICES] = rnd.choices
-        sess.setdefault(QUIZ_SCORE, 0)
-        sess.setdefault(QUIZ_STREAK, 0)
+        # Restore last session score/streak for returning authenticated users.
+        u = get_user()
+        if u.is_authenticated and QUIZ_SCORE not in sess:
+            saved_score, saved_streak = await quiz_mod.restore_session_state(
+                app.db, int(u.id)
+            )
+            sess[QUIZ_SCORE] = saved_score
+            sess[QUIZ_STREAK] = saved_streak
+        else:
+            sess.setdefault(QUIZ_SCORE, 0)
+            sess.setdefault(QUIZ_STREAK, 0)
         sess.setdefault(QUIZ_ROUND, 1)
 
     @app.route("/quiz")
@@ -1003,6 +1038,13 @@ def create_app() -> App:
         q = (form.get("message") or "").strip()
         if not q:
             return Fragment("professor.html", "answer_area", answer_markdown="")
+        if not await prof_mod.ollama_health(_ollama()):
+            return Fragment(
+                "professor.html",
+                "answer_area",
+                answer_markdown="**Professor is napping** — Ollama is unreachable. "
+                "Start `ollama serve` or check `OLLAMA_BASE`.",
+            )
         try:
             sess = get_session()
             sess[PROFESSOR_PENDING] = q
@@ -1051,7 +1093,7 @@ def create_app() -> App:
                 ):
                     answer_parts.append(token)
                     yield Fragment("professor.html", "stream_token", token=token)
-            except httpx.ConnectError, httpx.TimeoutException:
+            except (httpx.ConnectError, httpx.TimeoutException):
                 yield Fragment(
                     "professor.html",
                     "stream_token",

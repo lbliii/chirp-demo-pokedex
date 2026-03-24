@@ -229,7 +229,7 @@ async def fetch_message(db, message_id: int) -> ChatMessage | None:
 async def recent_messages(db, limit: int = 80) -> list[ChatMessage]:
     return await db.fetch(
         ChatMessage,
-        "SELECT * FROM chat_message ORDER BY id DESC LIMIT ?",
+        "SELECT * FROM (SELECT * FROM chat_message ORDER BY id DESC LIMIT ?) ORDER BY id ASC",
         limit,
     )
 

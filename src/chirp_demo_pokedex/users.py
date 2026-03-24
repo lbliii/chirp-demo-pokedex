@@ -9,6 +9,9 @@ from dataclasses import dataclass
 
 from chirp.security.passwords import hash_password
 
+# Session key — owned here, imported by app.py.
+TEAM_KEY = "team_party"
+
 _USERNAME_RE = re.compile(r"^[a-zA-Z0-9_]{3,32}$")
 
 
@@ -143,11 +146,23 @@ async def create_user(db, *, username: str, password: str, display_name: str) ->
     return row_to_user(row)
 
 
+def normalize_party(raw: object) -> list[int | None]:
+    """Coerce any list-like value into a fixed 6-slot party (int | None per slot)."""
+    out: list[int | None] = [None] * 6
+    if not isinstance(raw, list):
+        return out
+    for i, x in enumerate(raw[:6]):
+        if x is None:
+            out[i] = None
+        elif isinstance(x, int) and x > 0:
+            out[i] = x
+        elif isinstance(x, str) and x.isdigit():
+            out[i] = int(x)
+    return out
+
+
 def party_to_json(party: list[int | None]) -> str:
-    payload = [x if x is not None else None for x in party[:6]]
-    while len(payload) < 6:
-        payload.append(None)
-    return json.dumps(payload)
+    return json.dumps(normalize_party(party))
 
 
 def json_to_party(raw: str) -> list[int | None]:
@@ -157,15 +172,21 @@ def json_to_party(raw: str) -> list[int | None]:
         return [None] * 6
     if not isinstance(data, list):
         return [None] * 6
-    out: list[int | None] = [None] * 6
-    for i, x in enumerate(data[:6]):
-        if x is None:
-            out[i] = None
-        elif isinstance(x, int) and x > 0:
-            out[i] = x
-        elif isinstance(x, str) and x.isdigit():
-            out[i] = int(x)
-    return out
+    return normalize_party(data)
+
+
+async def fetch_user_by_display_name(db, display_name: str) -> UserRow | None:
+    dn = (display_name or "").strip()
+    if not dn:
+        return None
+    return await db.fetch_one(
+        UserRow,
+        (
+            "SELECT id, username, password_hash, display_name, created_at "
+            "FROM users WHERE display_name = ? COLLATE NOCASE"
+        ),
+        dn,
+    )
 
 
 async def load_roster_party(db, user_id: int) -> list[int | None] | None:

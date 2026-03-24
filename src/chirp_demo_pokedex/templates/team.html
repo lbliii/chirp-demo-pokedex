@@ -31,13 +31,30 @@
     {% end %}
   {% end %}
 
+  {% if view_trainer is defined and view_trainer %}
+  {{ gradient_text(view_trainer ~ "'s Party", tag="h2", cls="demo-hero-title") }}
+  {% else %}
   {{ gradient_text("Your Party", tag="h2", cls="demo-hero-title") }}
+  {% end %}
 
   {{ ascii_divider(glyph=spark_glyph, variant="single") }}
 
+  {% if view_trainer is defined and view_trainer %}
+  <p class="chirpui-text-muted chirpui-font-sm">
+    <strong>{{ filled }}</strong> / 6 slots filled ·
+    <a href="/team" class="chirpui-text-muted">Back to your party</a>
+  </p>
+  {% else %}
   <p class="chirpui-text-muted chirpui-font-sm">
     <strong>{{ filled }}</strong> / 6 slots filled — add by number, or open a Pokémon and use <strong>Add to party</strong>.
+    {% if current_user().is_authenticated and filled > 0 %}
+    · <button type="button" class="chirpui-btn chirpui-btn--ghost chirpui-btn--sm"
+             onclick="navigator.clipboard.writeText(location.origin + '/team/view/' + encodeURIComponent('{{ current_user().name }}')).then(() => this.textContent = 'Copied!').catch(() => {})">
+        Share team link
+      </button>
+    {% end %}
   </p>
+  {% end %}
 
   {% block team_panel %}
   <div id="team-panel" class="chirpui-fragment-island" hx-disinherit="hx-select hx-target hx-swap">
@@ -46,6 +63,7 @@
   {% call callout(variant="error") %}{{ error }}{% end %}
   {% end %}
 
+  {% if not (view_trainer is defined and view_trainer) %}
   <div id="party-add" class="demo-team-add-card chirpui-surface chirpui-surface--elevated">
     <h3 class="chirpui-font-sm" style="margin:0 0 0.5rem">Add Pokémon</h3>
     <p class="chirpui-text-muted chirpui-font-sm" style="margin:0 0 0.75rem">
@@ -68,6 +86,7 @@
       <a href="/team" class="chirpui-text-muted">Refresh</a>
     </p>
   </div>
+  {% end %}
 
   <div x-data="teamSortable"
        @sort:start="draggingIdx = $event.detail.idx"
@@ -91,7 +110,9 @@
         @dragenter="overCount++; if (overCount === 1) $el.classList.add(\'chirpui-sortable__item--over\')"
         @dragleave="overCount--; if (overCount === 0) $el.classList.remove(\'chirpui-sortable__item--over\')"
         @drop.prevent="overCount = 0; $el.classList.remove(\'chirpui-sortable__item--over\'); $dispatch(\'sort:drop\', { idx: ' ~ loop.index0 ~ ' })"') %}
+      {% if not (view_trainer is defined and view_trainer) %}
       <span class="chirpui-sortable__handle" title="Drag to reorder">&#x2630;</span>
+      {% end %}
       <div class="chirpui-sortable__content" style="flex:1;">
         {% if slot.empty %}
         {% set empty_icon = "add" | icon %}
@@ -112,12 +133,14 @@
               {% endfor %}
             </div>
           </div>
+          {% if not (view_trainer is defined and view_trainer) %}
           <form method="post" action="/team/remove" style="margin-left:auto;"
                 hx-post="/team/remove" hx-target="#team-panel" hx-select="#team-panel" hx-swap="outerHTML">
             {{ csrf_field() }}
             <input type="hidden" name="slot" value="{{ loop.index0 }}">
             {{ btn("Remove", variant="ghost", size="sm", type="submit") }}
           </form>
+          {% end %}
         </div>
         {% end %}
         {% end %}
