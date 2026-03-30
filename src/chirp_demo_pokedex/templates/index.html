@@ -76,7 +76,7 @@
       </a>
       <form method="post" action="/team/add" class="demo-card-party-form"
             hx-post="/team/add" hx-target="#party-toast" hx-swap="innerHTML"
-            hx-disinherit="hx-select">
+            hx-select="unset" hx-disinherit="hx-select">
         {{ csrf_field() }}
         <input type="hidden" name="pokemon_id" value="{{ p.id }}">
         {{ btn("+", variant="ghost", size="sm", type="submit", aria_label="Add to party", cls="demo-card-party-btn") }}

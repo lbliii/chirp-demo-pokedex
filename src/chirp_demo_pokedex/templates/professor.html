@@ -50,7 +50,7 @@
   <div style="padding:1.5rem">
   <form method="post" action="/professor/ask" class="chirpui-form"
         hx-post="/professor/ask" hx-target="#professor-answer" hx-swap="innerHTML"
-        hx-disinherit="hx-select"
+        hx-select="unset" hx-disinherit="hx-select"
         @htmx:before-request="asking = true"
         @htmx:after-request="asking = false">
     {{ csrf_field() }}
