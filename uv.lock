@@ -59,12 +59,16 @@ wheels = [
 
 [[package]]
 name = "bengal-chirp"
-version = "0.2.0"
-source = { editable = "../b-stack/chirp" }
+version = "0.3.2"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
     { name = "bengal-pounce" },
     { name = "kida-templates" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7e/72/f601df263bc6b2437d08fccbea1076b420e3a9b6f4546ca72d9bacf2bd85/bengal_chirp-0.3.2.tar.gz", hash = "sha256:5d5647fe43cf6f5d1c2b802e72b92a48184bfe4b96b72dfd5cc915ff106750f6", size = 392001, upload-time = "2026-03-30T20:15:36.916Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/35/d0/c6e6dba09f3751782ed3d108453e005064b1bf7dbbd2a1cd8f1cbde2bea5/bengal_chirp-0.3.2-py3-none-any.whl", hash = "sha256:5c9c2c83f171fb167ec4a29177bfb85cf76fc7481ee5b9fb4eecf3a25546ba13", size = 350173, upload-time = "2026-03-30T20:15:35.233Z" },
 ]
 
 [package.optional-dependencies]
@@ -93,109 +97,16 @@ ui = [
     { name = "chirp-ui" },
 ]
 
-[package.metadata]
-requires-dist = [
-    { name = "anyio", specifier = ">=4.0" },
-    { name = "argon2-cffi", marker = "extra == 'all'", specifier = ">=23.1.0" },
-    { name = "argon2-cffi", marker = "extra == 'auth'", specifier = ">=23.1.0" },
-    { name = "argon2-cffi", marker = "extra == 'full'", specifier = ">=23.1.0" },
-    { name = "asyncpg", marker = "extra == 'all'", specifier = ">=0.30.0" },
-    { name = "asyncpg", marker = "extra == 'data-pg'", specifier = ">=0.30.0" },
-    { name = "asyncpg", marker = "extra == 'full'", specifier = ">=0.30.0" },
-    { name = "bengal-pounce", editable = "../b-stack/pounce" },
-    { name = "chirp-ui", marker = "extra == 'ui'", editable = "../b-stack/chirp-ui" },
-    { name = "fastapi", marker = "extra == 'benchmark'", specifier = ">=0.115.0" },
-    { name = "flask", marker = "extra == 'benchmark'", specifier = ">=3.0.0" },
-    { name = "gunicorn", marker = "extra == 'benchmark'", specifier = ">=23.0.0" },
-    { name = "httpx", marker = "extra == 'ai'", specifier = ">=0.27.0" },
-    { name = "httpx", marker = "extra == 'all'", specifier = ">=0.27.0" },
-    { name = "httpx", marker = "extra == 'benchmark'", specifier = ">=0.27.0" },
-    { name = "httpx", marker = "extra == 'full'", specifier = ">=0.27.0" },
-    { name = "httpx", marker = "extra == 'testing'", specifier = ">=0.27.0" },
-    { name = "itsdangerous", marker = "extra == 'all'", specifier = ">=2.2.0" },
-    { name = "itsdangerous", marker = "extra == 'full'", specifier = ">=2.2.0" },
-    { name = "itsdangerous", marker = "extra == 'sessions'", specifier = ">=2.2.0" },
-    { name = "kida-templates", editable = "../b-stack/kida" },
-    { name = "patitas", extras = ["syntax"], marker = "extra == 'all'", editable = "../b-stack/patitas" },
-    { name = "patitas", extras = ["syntax"], marker = "extra == 'full'", editable = "../b-stack/patitas" },
-    { name = "patitas", extras = ["syntax"], marker = "extra == 'markdown'", editable = "../b-stack/patitas" },
-    { name = "python-dotenv", marker = "extra == 'config'", specifier = ">=1.0.0" },
-    { name = "python-multipart", marker = "extra == 'all'", specifier = ">=0.0.18" },
-    { name = "python-multipart", marker = "extra == 'forms'", specifier = ">=0.0.18" },
-    { name = "python-multipart", marker = "extra == 'full'", specifier = ">=0.0.18" },
-    { name = "redis", marker = "extra == 'redis'", specifier = ">=5.0.0" },
-    { name = "uvicorn", marker = "extra == 'benchmark'", specifier = ">=0.32.0" },
-]
-provides-extras = ["forms", "sessions", "auth", "testing", "data-pg", "ai", "markdown", "ui", "config", "redis", "all", "benchmark", "full"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "chirp-ui", editable = "../b-stack/chirp-ui" },
-    { name = "httpx", specifier = ">=0.27.0" },
-    { name = "hypothesis", specifier = ">=6.100.0" },
-    { name = "itsdangerous", specifier = ">=2.2.0" },
-    { name = "patitas", extras = ["syntax"], editable = "../b-stack/patitas" },
-    { name = "prek", specifier = ">=0.3.2" },
-    { name = "pytest", specifier = ">=9.0.2" },
-    { name = "pytest-asyncio", specifier = ">=0.23" },
-    { name = "pytest-cov", specifier = ">=6.0.0" },
-    { name = "pytest-timeout", specifier = ">=2.3.0" },
-    { name = "pytest-xdist", specifier = ">=3.5.0" },
-    { name = "python-multipart", specifier = ">=0.0.18" },
-    { name = "ruff", specifier = ">=0.15.1" },
-    { name = "ty", specifier = ">=0.0.11" },
-]
-docs = [
-    { name = "bengal", editable = "../b-stack/bengal" },
-    { name = "lunr", specifier = ">=0.7.0" },
-]
-
 [[package]]
 name = "bengal-pounce"
-version = "0.3.1"
-source = { editable = "../b-stack/pounce" }
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h11" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "bengal-zoomies", marker = "extra == 'full'", specifier = ">=0.1.1" },
-    { name = "bengal-zoomies", marker = "extra == 'h3'", specifier = ">=0.1.1" },
-    { name = "h11", specifier = ">=0.14.0" },
-    { name = "h2", marker = "extra == 'full'", specifier = ">=4.0" },
-    { name = "h2", marker = "extra == 'h2'", specifier = ">=4.0" },
-    { name = "truststore", marker = "extra == 'full'", specifier = ">=0.9" },
-    { name = "truststore", marker = "extra == 'tls'", specifier = ">=0.9" },
-    { name = "wsproto", marker = "extra == 'full'", specifier = ">=1.2" },
-    { name = "wsproto", marker = "extra == 'ws'", specifier = ">=1.2" },
-]
-provides-extras = ["h2", "ws", "tls", "h3", "full"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "bengal-zoomies", specifier = ">=0.1.1" },
-    { name = "h2", specifier = ">=4.0" },
-    { name = "httpx", specifier = ">=0.27.0" },
-    { name = "hypothesis", specifier = ">=6.100.0" },
-    { name = "opentelemetry-api", specifier = ">=1.0" },
-    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.0" },
-    { name = "opentelemetry-sdk", specifier = ">=1.0" },
-    { name = "pre-commit", specifier = ">=4.0.0" },
-    { name = "pytest", specifier = ">=9.0.2" },
-    { name = "pytest-asyncio", specifier = ">=0.23" },
-    { name = "pytest-benchmark", specifier = ">=5.0.0" },
-    { name = "pytest-cov", specifier = ">=6.0.0" },
-    { name = "pytest-timeout", specifier = ">=2.3.0" },
-    { name = "pytest-xdist", specifier = ">=3.5.0" },
-    { name = "ruff", specifier = ">=0.14.0" },
-    { name = "sentry-sdk", specifier = ">=2.0" },
-    { name = "ty", specifier = ">=0.0.11" },
-    { name = "wsproto", specifier = ">=1.2" },
-]
-docs = [
-    { name = "bengal", editable = "../b-stack/bengal" },
-    { name = "lunr", specifier = ">=0.7.0" },
+sdist = { url = "https://files.pythonhosted.org/packages/eb/f3/8b3a31027904d39937541c5bf9201c43fd0681e1662b9d5f3ece6d418a02/bengal_pounce-0.4.0.tar.gz", hash = "sha256:266703b1df3817702e46a9353e9c205bf39c225a24607c0c84f0ce2c256d68b9", size = 130566, upload-time = "2026-03-26T15:30:08.001Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/86/a1/004afe05f89600607a9474b9e6fa5e432219d75a81ba233bfef5cb2ecee1/bengal_pounce-0.4.0-py3-none-any.whl", hash = "sha256:238301104441db8f787c37c1604a4f5c853143664141e7a826eb02a3e4d7c2ed", size = 158044, upload-time = "2026-03-26T15:30:06.43Z" },
 ]
 
 [[package]]
@@ -248,6 +159,7 @@ dependencies = [
     { name = "bengal-chirp", extra = ["ai", "auth", "config", "forms", "markdown", "sessions", "ui"] },
     { name = "chirp-ui" },
     { name = "httpx" },
+    { name = "kida-templates" },
 ]
 
 [package.optional-dependencies]
@@ -261,10 +173,11 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "bengal-chirp", extras = ["testing"], marker = "extra == 'dev'", editable = "../b-stack/chirp" },
-    { name = "bengal-chirp", extras = ["ui", "forms", "config", "ai", "sessions", "markdown", "auth"], editable = "../b-stack/chirp" },
-    { name = "chirp-ui", editable = "../b-stack/chirp-ui" },
+    { name = "bengal-chirp", extras = ["testing"], marker = "extra == 'dev'", specifier = ">=0.3.0" },
+    { name = "bengal-chirp", extras = ["ui", "forms", "config", "ai", "sessions", "markdown", "auth"], specifier = ">=0.3.0" },
+    { name = "chirp-ui", specifier = ">=0.2.2" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "kida-templates", specifier = ">=0.3.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.9" },
@@ -274,33 +187,14 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "chirp-ui"
-version = "0.2.1"
-source = { editable = "../b-stack/chirp-ui" }
+version = "0.2.2"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "kida-templates" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "bengal-chirp", marker = "extra == 'showcase'", editable = "../b-stack/chirp" },
-    { name = "kida-templates", editable = "../b-stack/kida" },
-]
-provides-extras = ["showcase"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "poethepoet", specifier = ">=0.32.0" },
-    { name = "pre-commit", specifier = ">=4.0.0" },
-    { name = "pytest", specifier = ">=9.0.2" },
-    { name = "pytest-cov", specifier = ">=6.0.0" },
-    { name = "pytest-timeout", specifier = ">=2.3.0" },
-    { name = "ruff", specifier = ">=0.15.1" },
-    { name = "tinycss2", specifier = ">=1.4.0" },
-    { name = "ty", specifier = ">=0.0.11" },
-]
-docs = [
-    { name = "bengal", editable = "../b-stack/bengal" },
-    { name = "lunr", specifier = ">=0.7.0" },
+sdist = { url = "https://files.pythonhosted.org/packages/5e/f7/9c44f3cca7c41750c332d302da84c0202eba194b66f7fd2d0a2126199085/chirp_ui-0.2.2.tar.gz", hash = "sha256:4df2c1ce8fd9f68fee0d93025231fbdf7860b41edaec1e73d4a5c1d46c327415", size = 207580, upload-time = "2026-03-30T18:49:04.509Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f1/98/726a9fb83c1e962b6adc9010a9e2febf5a610793a4774cf796868d3dfe60/chirp_ui-0.2.2-py3-none-any.whl", hash = "sha256:f7cbadbe795b366df36a0b38eb953d30cda52805b4186f71aac369ce6b9c4552", size = 236297, upload-time = "2026-03-30T18:49:02.913Z" },
 ]
 
 [[package]]
@@ -378,31 +272,12 @@ wheels = [
 
 [[package]]
 name = "kida-templates"
-version = "0.2.9"
-source = { editable = "../b-stack/kida" }
-
-[package.metadata]
-requires-dist = [
-    { name = "bengal", marker = "extra == 'docs'", editable = "../b-stack/bengal" },
-    { name = "markupsafe", marker = "extra == 'perf'" },
+version = "0.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/58/5f/db79a39557baf6f7ae640a196d371f3236e6610907d585c933c836fd1080/kida_templates-0.3.0.tar.gz", hash = "sha256:b55329bbacb897ec3edc24870e53ec357fe85968ddafffb0d449445b1bca1c2a", size = 432714, upload-time = "2026-03-26T18:20:22.239Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1b/be/f7b5e3ea54e8218635ade989a833a70c15f48be159a17da6e1b4667ee967/kida_templates-0.3.0-py3-none-any.whl", hash = "sha256:189ed69ff181876faa238875801a3704bbe60db49efff47828430d84008f3e6d", size = 325542, upload-time = "2026-03-26T18:20:20.597Z" },
 ]
-provides-extras = ["docs", "perf"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "hypothesis", specifier = ">=6.100.0" },
-    { name = "jinja2", specifier = ">=3.1.6,<3.2" },
-    { name = "pre-commit", specifier = ">=4.0.0" },
-    { name = "pytest", specifier = ">=8.0" },
-    { name = "pytest-asyncio", specifier = ">=0.23" },
-    { name = "pytest-benchmark", specifier = ">=4.0.0" },
-    { name = "pytest-cov", specifier = ">=4.0" },
-    { name = "pytest-timeout", specifier = ">=2.3.0" },
-    { name = "pytest-xdist", specifier = ">=3.3.0" },
-    { name = "ruff", specifier = ">=0.15.1" },
-    { name = "ty", specifier = ">=0.0.11" },
-]
-docs = [{ name = "bengal", editable = "../b-stack/bengal" }]
 
 [[package]]
 name = "packaging"
@@ -416,37 +291,19 @@ wheels = [
 [[package]]
 name = "patitas"
 version = "0.3.5"
-source = { editable = "../b-stack/patitas" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a9/f2/5515ccb29656ba4285dca0325fa581229f945815975ed9735eb5a96fa428/patitas-0.3.5.tar.gz", hash = "sha256:5944be9ef0fd2573852c785ee80039412cea02fdc1296abf9b5b1d27fe862eb1", size = 221352, upload-time = "2026-03-09T21:54:06.804Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a5/00/a73e99e95487add89d890ee3703c8143ee8e7caeccfab8cb90792d29709f/patitas-0.3.5-py3-none-any.whl", hash = "sha256:da841c65f036ec159065bf5c302bf416ba95e1511b8243676e8ceb390205271b", size = 214833, upload-time = "2026-03-09T21:54:05.499Z" },
 ]
 
 [package.optional-dependencies]
 syntax = [
     { name = "rosettes" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "rosettes", marker = "extra == 'all'", editable = "../b-stack/rosettes" },
-    { name = "rosettes", marker = "extra == 'syntax'", editable = "../b-stack/rosettes" },
-]
-provides-extras = ["syntax", "all"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "hypothesis", specifier = ">=6.100.0" },
-    { name = "pre-commit", specifier = ">=4.0.0" },
-    { name = "pytest", specifier = ">=9.0.2" },
-    { name = "pytest-benchmark", specifier = ">=4.0.0" },
-    { name = "pytest-cov", specifier = ">=6.0.0" },
-    { name = "pytest-timeout", specifier = ">=2.3.0" },
-    { name = "pytest-xdist", specifier = ">=3.5.0" },
-    { name = "ruff", specifier = ">=0.15.1" },
-    { name = "ty", specifier = ">=0.0.11" },
-]
-docs = [{ name = "bengal", editable = "../b-stack/bengal" }]
 
 [[package]]
 name = "pluggy"
@@ -550,21 +407,11 @@ wheels = [
 [[package]]
 name = "rosettes"
 version = "0.2.0"
-source = { editable = "../b-stack/rosettes" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "hypothesis", specifier = ">=6.100.0" },
-    { name = "pre-commit", specifier = ">=4.0.0" },
-    { name = "pytest", specifier = ">=9.0.2" },
-    { name = "pytest-cov", specifier = ">=6.0.0" },
-    { name = "pytest-timeout", specifier = ">=2.3.0" },
-    { name = "ruff", specifier = ">=0.15.1" },
-    { name = "ty", specifier = ">=0.0.11" },
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/9d/54/3568ce0b0b12ecb9a763d8c6f77929b4ef3f60d0279f6336c877c631a23f/rosettes-0.2.0.tar.gz", hash = "sha256:538cd22f9c96e70bb743974af360c4e03f91ab80e9ed05356e2b192ab04fe633", size = 133807, upload-time = "2026-02-14T18:53:41.661Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d1/5f/b8eca9b4ba319ec3e7c0ef38665229a082af0a85d27898320a72ba9c7c33/rosettes-0.2.0-py3-none-any.whl", hash = "sha256:38272fa1a3332c9b53f8c5513de16bff3134d859362d1edfde9c28fd67cc8689", size = 202882, upload-time = "2026-02-14T18:53:39.814Z" },
 ]
-docs = [{ name = "bengal", editable = "../b-stack/bengal" }]
 
 [[package]]
 name = "ruff"

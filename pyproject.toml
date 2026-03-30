@@ -10,14 +10,15 @@ readme = "README.md"
 requires-python = ">=3.14"
 license = { text = "MIT" }
 dependencies = [
-    "bengal-chirp[ui,forms,config,ai,sessions,markdown,auth]>=0.2.0",
-    "chirp-ui>=0.2.1",
+    "bengal-chirp[ui,forms,config,ai,sessions,markdown,auth]>=0.3.0",
+    "chirp-ui>=0.2.2",
+    "kida-templates>=0.3.0",
     "httpx>=0.27",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "bengal-chirp[testing]>=0.2.0",
+    "bengal-chirp[testing]>=0.3.0",
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
     "ruff>=0.9",
@@ -30,10 +31,11 @@ chirp-demo-pokedex = "chirp_demo_pokedex.app:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/chirp_demo_pokedex"]
 
-# Local dev: resolve Chirp + ChirpUI from sibling checkouts (see README if using PyPI only).
-[tool.uv.sources]
-bengal-chirp = { path = "../b-stack/chirp", editable = true }
-chirp-ui = { path = "../b-stack/chirp-ui", editable = true }
+# Local dev: resolve from sibling checkouts (see README if using PyPI only).
+# [tool.uv.sources]
+# bengal-chirp = { path = "../b-stack/chirp", editable = true }
+# chirp-ui = { path = "../b-stack/chirp-ui", editable = true }
+# kida-templates = { path = "../b-stack/kida", editable = true }
 
 [tool.ruff]
 line-length = 100

@@ -161,13 +161,6 @@ def _is_toast_target(request: RequestType) -> bool:
     return request.headers.get("HX-Target", "") == "party-toast"
 
 
-def _party_type_shell_style(types_list: list[str]) -> str:
-    """CSS variables for dual-type gradient on the Add-to-party shell button."""
-    clean = [t.strip().lower() for t in types_list if t.strip()]
-    t1 = TYPE_COLORS.get(clean[0], "#6b7280") if clean else "#6b7280"
-    t2 = TYPE_COLORS.get(clean[1], t1) if len(clean) >= 2 else t1
-    return f"--demo-party-t1: {t1}; --demo-party-t2: {t2};"
-
 
 def _template_with_shell_oob(
     request: RequestType,
@@ -471,6 +464,7 @@ def create_app() -> App:
             error=error,
             prefill="",
             filled=filled,
+            view_trainer="",
         )
 
     @app.route("/")
@@ -587,7 +581,6 @@ def create_app() -> App:
         ]
         evo_labels = [str(e["label"]) for e in evolution_display]
         add_party_label = f"Add {pokemon.name} to party"
-        party_style = _party_type_shell_style(types_list)
         shell_actions = ShellActions(
             primary=ShellActionZone(
                 items=(
@@ -603,7 +596,6 @@ def create_app() -> App:
                         hx_swap="innerHTML",
                         hx_disinherit="hx-select",
                         submit_surface="pulsing" if pokemon.legendary else "shimmer",
-                        attrs=f'style="{party_style}"',
                     ),
                 ),
             ),
@@ -672,6 +664,7 @@ def create_app() -> App:
             prefill=prefill,
             filled=filled,
             error="",
+            view_trainer="",
         )
 
     @app.route("/team/add", methods=["POST"])
